@@ -27,7 +27,7 @@ export interface Dictionary {
   oblaka: {
     /** Подпись под печатью конверта. */
     tapSeal: string;
-    /** «Вы приглашены» / «на свадьбу» — две строки пером над именами. */
+    /** Две строки над именами: «С радостью приглашаем вас» / «на нашу свадьбу». */
     invited: readonly [string, string];
     dear: string;
     waiting: string;

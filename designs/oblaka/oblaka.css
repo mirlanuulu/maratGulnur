@@ -11,6 +11,8 @@
   --ink: #1d2766; /* чернила: тот же синий, что у конверта, только глубже */
   --ink-2: #33397a;
   --ink-soft: #4a4f8f;
+  --ink-violet: #3f3595; /* имена: чернила с фиолетовым, в тон небу */
+  --ink-violet-soft: #5b51b3;
   --paper-navy: #1b2a63;
   --cloud-white: rgb(255 255 255 / 0.32);
   --line: rgb(29 39 102 / 0.22);
@@ -293,8 +295,9 @@ textarea {
   height: 2.875rem;
   border: 0;
   border-radius: 50%;
-  background: rgb(255 255 255 / 0.85);
-  color: var(--ink);
+  background: #5b4fc4;
+  color: #fff;
+  box-shadow: 0 6px 18px rgb(40 30 120 / 0.28);
   cursor: pointer;
 }
 
@@ -459,56 +462,94 @@ textarea {
   display: grid;
   place-items: center;
   min-height: 100svh;
-  padding-top: max(5rem, env(safe-area-inset-top));
-  padding-bottom: 4rem;
+  padding-top: max(5.5rem, env(safe-area-inset-top));
+  padding-bottom: clamp(7rem, 26vw, 10rem);
 }
 
-.o-hero .o-cloud--hero-a {
-  bottom: -4%;
-  width: clamp(320px, 100vw, 900px);
+/* облака: два в верхних углах, гряда снизу */
+.o-hero .o-cloud--hero-tl {
+  top: 1%;
+  width: clamp(230px, 64vw, 560px);
 }
 
-.o-hero .o-cloud--hero-b {
-  top: 3%;
-  width: clamp(260px, 78vw, 700px);
+.o-hero .o-cloud--hero-tr {
+  top: 7%;
+  width: clamp(190px, 50vw, 470px);
 }
 
-.o-hero .o-cloud--hero-c {
-  top: 34%;
+.o-hero .o-cloud--hero-bl {
+  bottom: -3%;
+  width: clamp(300px, 96vw, 860px);
 }
 
-.o-invited {
-  display: block;
+.o-hero .o-cloud--hero-br {
+  bottom: 4%;
+  width: clamp(260px, 80vw, 720px);
+}
+
+/* строка-приглашение заглавными с разрядкой */
+.o-kicker {
   margin: 0;
-  font-size: clamp(2.1rem, 9.5vw, 3.4rem);
-}
-
-.o-names {
-  margin: 1.1rem 0 0;
-  font-size: clamp(4rem, 21vw, 7.5rem);
-  line-height: 1.05;
-}
-
-.o-names-and {
-  display: block;
-  margin: 0.1em 0;
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 0.3em;
+  font-size: clamp(0.78rem, 3.3vw, 0.95rem);
+  font-weight: 500;
+  line-height: 2;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
   color: var(--ink-soft);
 }
 
-.o-date {
-  margin: 1.6rem 0 0;
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: 0.34em;
-  text-transform: uppercase;
+.o-kicker--venue {
+  margin-top: 0.85rem;
+  letter-spacing: 0.26em;
+}
+
+.o-hero .o-names {
+  margin: 1.4rem 0 0;
+  font-size: clamp(3.4rem, 15vw, 5.4rem);
+  line-height: 1.08;
+  color: var(--ink-violet);
+}
+
+.o-amp {
+  display: block;
+  margin: 0.02em 0;
+  font-size: 0.55em;
+  line-height: 1;
+  color: var(--ink-violet-soft);
+}
+
+.o-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 1.6rem auto 0;
+  color: var(--ink-violet-soft);
+}
+
+.o-divider span {
+  width: clamp(3.5rem, 16vw, 5rem);
+  height: 1px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.o-divider i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.o-hero-date {
+  margin: 1.1rem 0 0;
+  font-size: clamp(1.3rem, 5.2vw, 1.6rem);
+  letter-spacing: 0.06em;
   color: var(--ink-2);
 }
 
 .o-hero .o-bird {
-  top: 12%;
+  z-index: 1;
 }
 
 .o-hero-dove-float {

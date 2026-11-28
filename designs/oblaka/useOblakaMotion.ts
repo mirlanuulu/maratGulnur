@@ -49,14 +49,25 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
 
         /* ---------- первый экран: облака въезжают, надписи пишутся по очереди ---------- */
         const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
-        intro.to('[data-enter]', { xPercent: 0, opacity: 1, duration: 2.2, stagger: 0.15 }, 0);
-        let at = 0.35;
-        hero?.querySelectorAll('[data-write]').forEach((line) => {
+        intro.to('[data-enter]', { xPercent: 0, opacity: 1, duration: 2.2, stagger: 0.12 }, 0);
+        // строка-приглашение → имена пером (между ними «&») → черта, дата, место
+        intro.to(hero?.querySelectorAll('[data-reveal="first"]') ?? [], { opacity: 1, y: 0, duration: 1.1 }, 0.3);
+        const lines = hero?.querySelectorAll('[data-write]') ?? [];
+        const amp = hero?.querySelector('.o-amp');
+        let at = 0.85;
+        lines.forEach((line, i) => {
           const d = writeDuration(line);
           intro.to(line, { clipPath: SHOWN_LINE, duration: d, ease: 'power1.inOut' }, at);
-          at += d * 0.78;
+          at += d * 0.8;
+          if (i === 0 && amp) {
+            intro.to(amp, { opacity: 1, y: 0, duration: 0.8 }, at - 0.2);
+            at += 0.35;
+          }
         });
-        intro.to(hero?.querySelectorAll('[data-reveal]') ?? [], { opacity: 1, y: 0, duration: 1.1, stagger: 0.15 }, at - 0.2);
+        const rest = [...(hero?.querySelectorAll('[data-reveal]') ?? [])].filter(
+          (el) => el !== amp && el.getAttribute('data-reveal') !== 'first',
+        );
+        intro.to(rest, { opacity: 1, y: 0, duration: 1.1, stagger: 0.18 }, at - 0.15);
         // Голубь влетает слева и остаётся парить у облака.
         intro.fromTo(
           '[data-hero-bird]',

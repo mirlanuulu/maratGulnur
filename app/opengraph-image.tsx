@@ -50,9 +50,11 @@ export default async function OpengraphImage() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src(cloudB)} width={520} height={289} alt="" style={{ position: 'absolute', right: -140, top: -30 }} />
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-          <div style={{ fontFamily: 'Script', fontSize: 64 }}>{t.oblaka.invited.join(' ')}</div>
-          <div style={{ fontFamily: 'Script', fontSize: 150, lineHeight: 1.1, marginTop: 6 }}>
-            {`${first.name[locale]} ${t.hero.and} ${second.name[locale]}`}
+          <div style={{ fontSize: 22, letterSpacing: 6, textTransform: 'uppercase', color: '#4a4f8f' }}>
+            {t.oblaka.invited.join(' ')}
+          </div>
+          <div style={{ fontFamily: 'Script', fontSize: 150, lineHeight: 1.1, marginTop: 14, color: '#3f3595' }}>
+            {`${first.name[locale]} & ${second.name[locale]}`}
           </div>
           <div style={{ marginTop: 18, fontSize: 38, letterSpacing: 6 }}>{`${date.full} · ${invite.venue.city[locale]}`}</div>
         </div>

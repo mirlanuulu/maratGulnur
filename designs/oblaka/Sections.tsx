@@ -10,53 +10,60 @@ import { Art, Bird, Cloud } from './Decor';
 
 /* ================= ПЕРВЫЙ ЭКРАН ================= */
 
-/** «Вы приглашены на свадьбу», имена пером и маленькая дата. Облака въезжают с боков. */
+/**
+ * Первый экран: облака в верхних углах и гряда облаков снизу, голубь у левого облака.
+ * В центре — строка-приглашение заглавными, имена пером через «&», черта с точкой,
+ * дата и место. Облака въезжают с боков, когда открываются двери.
+ */
 export function Hero() {
   const invite = useInvite();
   const { t, pick } = useLocale();
   const [first, second] = invite.couple;
   const date = formatEventDate(invite.event, t);
-  const dots = [twoDigits(date.day), twoDigits(date.month), date.year].join(' · ');
 
   return (
     <section className="o-section o-hero" data-hero>
-      <Cloud kind={3} side="left" flip small className="o-cloud--hero-c" enter priority />
-      <Cloud kind={1} side="right" className="o-cloud--hero-b" enter priority />
-      <Cloud kind={2} side="left" flip className="o-cloud--hero-a" enter priority />
+      <Cloud kind={2} side="left" flip small className="o-cloud--hero-tl" enter priority />
+      <Cloud kind={1} side="right" small className="o-cloud--hero-tr" enter priority />
+      <Cloud kind={3} side="left" className="o-cloud--hero-bl" enter priority />
+      <Cloud kind={2} side="right" className="o-cloud--hero-br" enter priority />
 
-      {/* Голубь влетает, когда открываются двери, и парит рядом с облаком. */}
-      <div aria-hidden="true" className="o-bird" data-hero-bird style={{ top: '13%', left: 'auto', right: '9%' }}>
+      {/* Голубь влетает, когда открываются двери, и парит у левого облака. */}
+      <div aria-hidden="true" className="o-bird o-bird--small" data-hero-bird style={{ top: '15%', left: '13%' }}>
         <div className="o-hero-dove-float">
           <div className="o-bird-flap">
-            <Image src="/oblaka/dove-sketch.webp" width={640} height={640} alt="" sizes="140px" priority />
+            <Image src="/oblaka/dove-sketch.webp" width={640} height={640} alt="" sizes="100px" priority />
           </div>
         </div>
       </div>
 
       <div className="o-column">
-        <h1 className="o-script" style={{ margin: 0 }}>
-          <span className="o-invited">
-            <span className="o-write" data-write>
-              {t.oblaka.invited[0]}
-            </span>
-            <span className="o-write" data-write>
-              {t.oblaka.invited[1]}
-            </span>
+        <p className="o-kicker" data-reveal="first">
+          {t.oblaka.invited[0]}
+          <br />
+          {t.oblaka.invited[1]}
+        </p>
+        <h1 className="o-script o-names">
+          <span className="o-write" data-write>
+            {pick(first.name)}
           </span>
-          <span className="o-names" style={{ display: 'block' }}>
-            <span className="o-write" data-write>
-              {pick(first.name)}
-            </span>
-            <span className="o-names-and" data-reveal>
-              {t.hero.and}
-            </span>
-            <span className="o-write" data-write>
-              {pick(second.name)}
-            </span>
+          <span className="o-amp" data-reveal>
+            &amp;
+          </span>
+          <span className="o-write" data-write>
+            {pick(second.name)}
           </span>
         </h1>
-        <p className="o-date" data-reveal>
-          <time dateTime={`${invite.event.date}T${invite.event.time}${invite.event.utcOffset}`}>{dots}</time>
+        <div className="o-divider" aria-hidden="true" data-reveal>
+          <span />
+          <i />
+          <span />
+        </div>
+        <p className="o-hero-date" data-reveal>
+          <time dateTime={`${invite.event.date}T${invite.event.time}${invite.event.utcOffset}`}>{date.full}</time>
+        </p>
+        <p className="o-kicker o-kicker--venue" data-reveal>
+          {pick(invite.venue.name)} · {pick(invite.venue.city)}
         </p>
       </div>
     </section>
