@@ -6,7 +6,6 @@ import { useInvite } from '@/components/providers/InviteProvider';
 import { useLocale } from '@/components/providers/LocaleProvider';
 import { RSVP_LIMITS } from '@/lib/rsvp';
 import { useRsvpForm } from '@/lib/useRsvpForm';
-import { Cloud } from './Decor';
 
 /** Пара вариантов-«таблеток»: радио внутри подписи, выбор не дёргает прокрутку. */
 function Choice<T extends string>({
@@ -55,8 +54,7 @@ export function Rsvp() {
   const { refs, name, side, attending, guests, wish, invalid, status, sending, maxGuests } = form;
 
   return (
-    <section className="o-section" id="rsvp">
-      <Cloud kind={2} side="left" flip style={{ top: '2%' }} />
+    <section className="o-section o-band o-band--navy" id="rsvp">
       <div className="o-column">
         <h2 className="o-script o-title">
           <span className="o-write" data-write>

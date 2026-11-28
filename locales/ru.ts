@@ -30,7 +30,7 @@ export const ru: Dictionary = {
   langSwitcher: 'Язык приглашения',
 
   meta: {
-    title: (first, second) => `${first} и ${second} — приглашение на той`,
+    title: (first, second) => `${first} и ${second} — приглашение на свадьбу`,
   },
 
   intro: {
@@ -70,12 +70,12 @@ export const ru: Dictionary = {
   },
 
   countdown: {
-    title: 'До тоя осталось',
+    title: 'До свадьбы осталось',
     days: (n) => plural(n, 'день', 'дня', 'дней'),
     hours: (n) => plural(n, 'час', 'часа', 'часов'),
     minutes: (n) => plural(n, 'минута', 'минуты', 'минут'),
     seconds: (n) => plural(n, 'секунда', 'секунды', 'секунд'),
-    started: 'Той начался',
+    started: 'Свадьба началась',
   },
 
   scratch: {
@@ -88,7 +88,7 @@ export const ru: Dictionary = {
   program: { title: 'Программа дня' },
 
   venue: {
-    title: 'Где будет той',
+    title: 'Где пройдёт свадьба',
     open2gis: 'Открыть в 2GIS',
     openGoogle: 'Открыть в Google Maps',
   },
@@ -119,7 +119,7 @@ export const ru: Dictionary = {
     },
     thanksYes: {
       title: 'Спасибо! Ждём вас',
-      text: 'Ваш ответ у нас. До встречи на тое.',
+      text: 'Ваш ответ у нас. До встречи на свадьбе.',
     },
     thanksNo: {
       title: 'Спасибо, что сообщили',

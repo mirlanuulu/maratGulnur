@@ -441,7 +441,7 @@ textarea {
   width: clamp(54px, 14vw, 100px);
 }
 
-/* Взмах: птица чуть приподнимается и наклоняется — дешёвая иллюзия крыльев */
+/* Взмах — только у голубя первого экрана: летящих по прокрутке птиц ведёт сама прокрутка */
 .o-bird-flap {
   animation: o-flap 0.9s ease-in-out infinite alternate;
   transform-origin: 50% 60%;
@@ -562,11 +562,147 @@ textarea {
   }
 }
 
+/* ================= ФОНЫ СЕКЦИЙ ================= */
+
+/*
+ * Секции после неба — цветные листы с ровным стыком. Наверху каждой тонкий
+ * разделитель, как в рукописи: две волосные линии и ромб между ними.
+ */
+.o-band::before,
+.o-band::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: calc(var(--section-y) * 0.42);
+  pointer-events: none;
+  color: var(--ink-soft);
+}
+
+.o-band::before {
+  width: min(15rem, 52vw);
+  height: 1px;
+  transform: translateX(-50%);
+  background:
+    linear-gradient(currentColor, currentColor) left / calc(50% - 12px) 100% no-repeat,
+    linear-gradient(currentColor, currentColor) right / calc(50% - 12px) 100% no-repeat;
+  opacity: 0.45;
+}
+
+.o-band::after {
+  width: 7px;
+  height: 7px;
+  margin-top: -3px;
+  border: 1px solid currentColor;
+  transform: translateX(-50%) rotate(45deg);
+  opacity: 0.7;
+}
+
+.o-band--ivory {
+  background: #f8f3ec;
+}
+
+.o-band--sky {
+  background: #e3ebfb;
+}
+
+.o-band--powder {
+  background: #f9e7ee;
+}
+
+.o-band--lilac {
+  background: var(--sky);
+}
+
+/* Тёмно-синяя бумага конверта: светлые чернила, светлые кнопки и поля */
+.o-band--navy {
+  --ink: #f2efff;
+  --ink-2: #dcd8ff;
+  --ink-soft: #b8b2ec;
+  --line: rgb(255 255 255 / 0.2);
+  --cloud-white: rgb(255 255 255 / 0.07);
+  background-color: var(--paper-navy);
+  background-image: url('/oblaka/paper-navy.webp');
+  background-size: 512px 512px;
+  color: var(--ink);
+}
+
+.o-band--navy .o-button {
+  border-color: #f2efff;
+  background: #f2efff;
+  color: var(--paper-navy);
+}
+
+.o-band--navy .o-button--quiet {
+  background: transparent;
+  color: #f2efff;
+}
+
+.o-band--navy .o-input,
+.o-band--navy .o-choice,
+.o-band--navy .o-stepper button {
+  border-color: rgb(255 255 255 / 0.32);
+  background: transparent;
+  color: var(--ink);
+}
+
+.o-band--navy .o-input:focus {
+  border-color: #f2efff;
+  box-shadow: 0 1px 0 #f2efff;
+}
+
+.o-band--navy .o-input::placeholder {
+  color: rgb(242 239 255 / 0.45);
+}
+
+.o-band--navy .o-choice:has(input:checked) {
+  border-color: #f2efff;
+  background: #f2efff;
+  color: var(--paper-navy);
+}
+
+.o-band--navy .o-error {
+  color: #ffb8cb;
+}
+
+.o-band--navy :focus-visible,
+.o-band--navy .o-choice:has(input:focus-visible) {
+  outline-color: #f2efff;
+}
+
 /* ================= ПРИГЛАШЕНИЕ ================= */
 
+.o-bow-wrap {
+  --bow: clamp(120px, 32vw, 180px);
+  position: relative;
+  width: var(--bow);
+  margin: 0 auto 1.5rem;
+}
+
 .o-bow {
-  width: clamp(120px, 32vw, 180px);
-  margin-bottom: 1.5rem;
+  position: relative;
+  z-index: 2;
+  width: var(--bow);
+}
+
+/* Атласная лента через весь экран: узел банта (жемчужина) — на её середине */
+.o-ribbon {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--bow) * 0.33);
+  left: 50%;
+  width: 100vw;
+  height: clamp(14px, 3.6vw, 22px);
+  margin-left: -50vw;
+  background: linear-gradient(
+    to bottom,
+    #fbdbe4 0%,
+    #f5c3d2 30%,
+    #eaa6bb 62%,
+    #f3bfcf 85%,
+    #f9d4df 100%
+  );
+  box-shadow: 0 3px 6px rgb(120 60 110 / 0.18);
+  transform-origin: 50% 50%;
 }
 
 /* ================= ТАЙМЕР ================= */
@@ -576,43 +712,104 @@ textarea {
   margin-bottom: 1.25rem;
 }
 
-.o-countdown {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(0.4rem, 2vw, 0.9rem);
+/* Картуш: двойная тонкая рамка золотыми чернилами, завитки в углах */
+.o-cartouche {
+  --gold: #d9c27e;
+  position: relative;
+  max-width: 31rem;
   margin: 0 auto;
-  max-width: 30rem;
+  padding: clamp(1.6rem, 6vw, 2.2rem) clamp(0.6rem, 3vw, 2rem);
+  border: 1px solid rgb(217 194 126 / 0.75);
+  outline: 1px solid rgb(217 194 126 / 0.4);
+  outline-offset: 5px;
+  color: var(--gold);
+}
+
+.o-flourish {
+  position: absolute;
+  width: clamp(30px, 8vw, 42px);
+  height: clamp(30px, 8vw, 42px);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.1;
+}
+
+.o-flourish-leaf {
+  fill: currentColor;
+  stroke: none;
+  opacity: 0.85;
+}
+
+.o-flourish--tl {
+  top: -10px;
+  left: -10px;
+}
+.o-flourish--tr {
+  top: -10px;
+  right: -10px;
+  transform: scaleX(-1);
+}
+.o-flourish--bl {
+  bottom: -10px;
+  left: -10px;
+  transform: scaleY(-1);
+}
+.o-flourish--br {
+  bottom: -10px;
+  right: -10px;
+  transform: scale(-1);
+}
+
+.o-countdown {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: clamp(0.25rem, 2vw, 1rem);
 }
 
 .o-countdown-unit {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0.9rem 0.25rem 0.75rem;
-  border-radius: 1.1rem;
-  background: var(--cloud-white);
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5) inset;
+  min-width: clamp(3rem, 14vw, 5rem);
 }
 
+/* Цифры пером: каллиграфия, светлое золото */
 .o-countdown-value {
-  font-size: clamp(2rem, 9vw, 2.75rem);
-  line-height: 1;
-  font-weight: 500;
-  font-variant-numeric: lining-nums tabular-nums;
+  font-family: var(--script);
+  font-size: clamp(2.6rem, 12.5vw, 3.8rem);
+  line-height: 1.05;
+  color: #f3e6bd;
 }
 
 .o-countdown-label {
-  margin-top: 0.35rem;
-  font-size: 0.8rem;
-  letter-spacing: 0.12em;
+  margin-top: 0.3rem;
+  font-size: clamp(0.68rem, 2.8vw, 0.85rem);
+  letter-spacing: clamp(0.1em, 0.6vw, 0.24em);
   text-transform: uppercase;
-  color: var(--ink-soft);
+  color: rgb(217 194 126 / 0.85);
+}
+
+/* ромб между числами */
+.o-countdown-sep {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: clamp(1.3rem, 6vw, 1.9rem);
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.8;
 }
 
 .o-countdown-started {
-  grid-column: 1 / -1;
   margin: 0;
-  font-size: 1.5rem;
+  font-size: clamp(2.2rem, 10vw, 3rem);
+  color: #f3e6bd;
+}
+
+/* Заголовки на синей бумаге — золотыми чернилами */
+.o-band--navy .o-title {
+  color: #f0e1b4;
 }
 
 /* ================= ПРОГРАММА ================= */
@@ -715,8 +912,8 @@ textarea {
   height: clamp(2.9rem, 14vw, 3.6rem);
   border-radius: 50%;
   box-shadow:
-    0 0 0 3px rgb(255 255 255 / 0.7),
-    0 6px 14px rgb(29 39 102 / 0.18);
+    0 0 0 3px rgb(255 255 255 / 0.85),
+    0 0 0 4px rgb(29 39 102 / 0.18);
 }
 
 /* ================= МЕСТО ================= */
@@ -750,15 +947,15 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 3.25rem;
+  min-height: 3.1rem;
   padding: 0 1.5rem;
-  border: 1.5px solid var(--ink);
-  border-radius: 999px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
   background: var(--ink);
   color: #fff;
-  font-size: 1rem;
+  font-size: 0.92rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.22em;
   text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
@@ -802,19 +999,20 @@ textarea {
 
 .o-input {
   width: 100%;
-  min-height: 3rem;
-  padding: 0.6rem 0.9rem;
-  border: 1.5px solid rgb(29 39 102 / 0.35);
-  border-radius: 0.9rem;
-  background: rgb(255 255 255 / 0.55);
-  font-size: 1.15rem;
+  min-height: 2.9rem;
+  padding: 0.5rem 0.15rem;
+  border: 0;
+  border-bottom: 1px solid rgb(29 39 102 / 0.4);
+  border-radius: 0;
+  background: transparent;
+  font-size: 1.2rem;
   color: var(--ink);
 }
 
 .o-input:focus {
-  border-color: var(--ink);
+  border-bottom-color: var(--ink);
   outline: none;
-  background: rgb(255 255 255 / 0.8);
+  box-shadow: 0 1px 0 var(--ink);
 }
 
 .o-input::placeholder {
@@ -823,6 +1021,8 @@ textarea {
 
 .o-textarea {
   min-height: 6rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid rgb(29 39 102 / 0.35);
   resize: vertical;
 }
 
@@ -837,12 +1037,13 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 3rem;
+  min-height: 2.9rem;
   padding: 0 0.75rem;
-  border: 1.5px solid rgb(29 39 102 / 0.35);
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.4);
+  border: 1px solid rgb(29 39 102 / 0.35);
+  border-radius: 0;
+  background: transparent;
   font-weight: 600;
+  letter-spacing: 0.04em;
   text-align: center;
   cursor: pointer;
 }
@@ -871,11 +1072,11 @@ textarea {
 }
 
 .o-stepper button {
-  width: 3rem;
-  height: 3rem;
-  border: 1.5px solid rgb(29 39 102 / 0.35);
-  border-radius: 50%;
-  background: rgb(255 255 255 / 0.5);
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid rgb(29 39 102 / 0.35);
+  border-radius: 0;
+  background: transparent;
   font-size: 1.4rem;
   cursor: pointer;
 }
@@ -924,14 +1125,6 @@ textarea {
   display: grid;
   place-items: center;
   padding-bottom: calc(var(--section-y) + env(safe-area-inset-bottom));
-}
-
-.o-finale .o-cloud--left {
-  top: 6%;
-}
-
-.o-finale .o-cloud--right {
-  bottom: 4%;
 }
 
 .o-waiting {

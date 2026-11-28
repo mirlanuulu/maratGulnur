@@ -7,7 +7,8 @@ import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap';
  * Все движения «Облаков» в одном месте, по data-атрибутам разметки:
  *   data-write   — строка пишется «пером»: маска открывает её слева направо;
  *   data-reveal  — проявляется снизу вверх один раз;
- *   data-drift   — облако медленно плывёт к центру, пока секция на экране;
+ *   data-drift   — облако первого экрана медленно плывёт к центру при прокрутке;
+ *   data-ribbon  — лента под бантом растягивается от узла к краям;
  *   data-fly     — птица пересекает экран вместе с прокруткой;
  *   data-float   — иллюстрация чуть плывёт навстречу прокрутке;
  *   data-enter   — облако первого экрана въезжает сбоку, когда открылись двери.
@@ -34,6 +35,7 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
         gsap.set('[data-enter="left"]', { xPercent: -70, opacity: 0 });
         gsap.set('[data-enter="right"]', { xPercent: 70, opacity: 0 });
         gsap.set('[data-hero-bird]', { opacity: 0 });
+        gsap.set('[data-ribbon]', { scaleX: 0 });
       });
     },
     { scope: root },
@@ -98,6 +100,16 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
           });
         });
 
+        // Лента под бантом растягивается от узла к краям экрана.
+        gsap.utils.toArray<HTMLElement>('[data-ribbon]').forEach((ribbon) => {
+          gsap.to(ribbon, {
+            scaleX: 1,
+            duration: 1.6,
+            ease: 'power2.inOut',
+            scrollTrigger: { trigger: ribbon, start: 'top 85%', once: true },
+          });
+        });
+
         gsap.utils.toArray<HTMLElement>('[data-drift]').forEach((cloud) => {
           const dir = cloud.dataset.drift === 'left' ? 1 : -1;
           gsap.fromTo(
@@ -155,6 +167,7 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
       mm.add('(prefers-reduced-motion: reduce)', () => {
         gsap.set('[data-write]', { clipPath: 'none' });
         gsap.set('[data-reveal], [data-enter], [data-hero-bird]', { opacity: 1, y: 0, xPercent: 0, x: 0 });
+        gsap.set('[data-ribbon]', { scaleX: 1 });
       });
     },
     { scope: root, dependencies: [opened] },

@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import { useInvite } from '@/components/providers/InviteProvider';
 import { useLocale } from '@/components/providers/LocaleProvider';
 import { formatEventDate, mapLinks } from '@/lib/invite';
@@ -78,11 +78,14 @@ export function Invitation() {
   const date = formatEventDate(invite.event, t);
 
   return (
-    <section className="o-section">
-      <Cloud kind={3} side="right" style={{ top: '18%' }} />
+    <section className="o-section o-invitation">
       <Bird kind="sketch" to="right" top="8%" />
       <div className="o-column">
-        <Art kind="bow" className="o-bow" />
+        {/* Бант завязан на атласной ленте: лента «развязывается» от центра к краям экрана. */}
+        <div className="o-bow-wrap">
+          <div className="o-ribbon" aria-hidden="true" data-ribbon />
+          <Art kind="bow" className="o-bow" float={false} />
+        </div>
         <h2 className="o-script o-title">
           <span className="o-write" data-write>
             {t.oblaka.dear}
@@ -101,6 +104,18 @@ export function Invitation() {
 
 /* ================= ТАЙМЕР ================= */
 
+/** Завиток в углу картуша: два тонких скруглённых угла и листок. */
+function Flourish({ corner }: { corner: 'tl' | 'tr' | 'bl' | 'br' }) {
+  return (
+    <svg className={`o-flourish o-flourish--${corner}`} viewBox="0 0 48 48" aria-hidden="true">
+      <path d="M1 47V20Q1 1 20 1h27" />
+      <path d="M8 47V24Q8 8 24 8h23" />
+      <path d="M14 14q9 1 11 11q-9-1-11-11Z" className="o-flourish-leaf" />
+      <circle cx="30" cy="30" r="1.6" className="o-flourish-leaf" />
+    </svg>
+  );
+}
+
 export function Countdown() {
   const { event } = useInvite();
   const { t } = useLocale();
@@ -116,8 +131,7 @@ export function Countdown() {
   ];
 
   return (
-    <section className="o-section">
-      <Cloud kind={1} side="left" flip style={{ top: '4%' }} />
+    <section className="o-section o-band o-band--navy">
       <div className="o-column">
         <Art kind="rings" className="o-rings" />
         <h2 className="o-script o-title">
@@ -125,16 +139,26 @@ export function Countdown() {
             {t.countdown.title}
           </span>
         </h2>
-        <div ref={root} className="o-countdown" role="timer" aria-live="off" data-reveal>
+        {/* Картуш, как в старинной рукописи: двойная золотая рамка, завитки в углах,
+            цифры пером и ромбы между ними. */}
+        <div ref={root} className="o-cartouche" role="timer" aria-live="off" data-reveal>
+          {(['tl', 'tr', 'bl', 'br'] as const).map((corner) => (
+            <Flourish key={corner} corner={corner} />
+          ))}
           {started ? (
-            <p className="o-countdown-started">{t.countdown.started}</p>
+            <p className="o-script o-countdown-started">{t.countdown.started}</p>
           ) : (
-            units.map(({ value, label }, i) => (
-              <div key={i} className="o-countdown-unit">
-                <span className="o-countdown-value">{value === undefined ? '—' : twoDigits(value)}</span>
-                <span className="o-countdown-label">{label(value ?? 0)}</span>
-              </div>
-            ))
+            <div className="o-countdown">
+              {units.map(({ value, label }, i) => (
+                <Fragment key={i}>
+                  {i > 0 && <span className="o-countdown-sep" aria-hidden="true" />}
+                  <div className="o-countdown-unit">
+                    <span className="o-countdown-value">{value === undefined ? '—' : twoDigits(value)}</span>
+                    <span className="o-countdown-label">{label(value ?? 0)}</span>
+                  </div>
+                </Fragment>
+              ))}
+            </div>
           )}
         </div>
       </div>
@@ -149,8 +173,7 @@ export function Program() {
   const { pick, t } = useLocale();
 
   return (
-    <section className="o-section o-section--wide">
-      <Cloud kind={2} side="right" style={{ top: '10%' }} />
+    <section className="o-section o-section--wide o-band o-band--ivory">
       <Bird kind="dove" to="left" top="4%" />
       <div className="o-column">
         <h2 className="o-script o-title">
@@ -184,8 +207,7 @@ export function DressCode() {
   const { pick, t } = useLocale();
 
   return (
-    <section className="o-section">
-      <Cloud kind={3} side="left" flip style={{ top: '30%' }} />
+    <section className="o-section o-band o-band--sky">
       <div className="o-column">
         <Art kind="flowers" className="o-flowers" />
         <h2 className="o-script o-title">
@@ -217,8 +239,7 @@ export function Venue() {
   const links = mapLinks(venue);
 
   return (
-    <section className="o-section">
-      <Cloud kind={1} side="right" style={{ top: '6%' }} />
+    <section className="o-section o-band o-band--powder">
       <Bird kind="sketch" to="left" top="58%" small />
       <div className="o-column">
         <Art kind="fountain" className="o-fountain" />
@@ -254,9 +275,7 @@ export function Finale() {
   const [first, second] = invite.couple;
 
   return (
-    <section className="o-section o-finale">
-      <Cloud kind={1} side="left" flip />
-      <Cloud kind={2} side="right" />
+    <section className="o-section o-finale o-band o-band--lilac">
       <Bird kind="dove" to="right" top="12%" small />
       <div className="o-column">
         <p className="o-script o-waiting">

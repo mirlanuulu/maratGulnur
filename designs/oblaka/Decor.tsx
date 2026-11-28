@@ -71,9 +71,8 @@ export function Bird({ kind, to, top, small }: BirdProps) {
       className={['o-bird', small ? 'o-bird--small' : '', bird.faces !== to ? 'o-flip' : ''].join(' ')}
       style={{ top }}
     >
-      <div className="o-bird-flap">
-        <Image src={bird.src} width={bird.width} height={bird.height} alt="" sizes="140px" />
-      </div>
+      {/* Без взмахов: птицу и так ведёт прокрутка, а вторая анимация внутри стоила кадров. */}
+      <Image src={bird.src} width={bird.width} height={bird.height} alt="" sizes="140px" />
     </div>
   );
 }
@@ -87,12 +86,15 @@ const ART = {
   seal: { src: '/oblaka/seal.webp', width: 520, height: 520, sizes: '120px' },
 } as const;
 
-/** Иллюстрация секции: появляется при прокрутке и слегка «плывёт» (data-float). */
-export function Art({ kind, className }: { kind: keyof typeof ART; className: string }) {
+/**
+ * Иллюстрация секции: появляется при прокрутке и слегка «плывёт» (data-float).
+ * Бант не плывёт: он завязан на ленте, которая стоит на месте.
+ */
+export function Art({ kind, className, float = true }: { kind: keyof typeof ART; className: string; float?: boolean }) {
   const art = ART[kind];
   return (
     // Два слоя: внешний плывёт при прокрутке, внутренний один раз проявляется — анимации не спорят за transform.
-    <div aria-hidden="true" className={`o-illustration ${className}`} data-float>
+    <div aria-hidden="true" className={`o-illustration ${className}`} data-float={float ? '' : undefined}>
       <div data-reveal="art">
         <Image src={art.src} width={art.width} height={art.height} alt="" sizes={art.sizes} />
       </div>
