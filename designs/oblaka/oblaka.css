@@ -1,0 +1,934 @@
+/*
+ * «Облака». Синий бумажный конверт открывается как двери; за ним лавандовое небо,
+ * облака по краям, птицы и надписи «пером».
+ *
+ * Плавность: анимируются только transform, opacity и clip-path (надписи пером).
+ * Тени, размытия и фильтры не анимируются; большие картинки двигает GPU.
+ */
+
+:root {
+  --sky: rgb(178 163 244);
+  --ink: #1d2766; /* чернила: тот же синий, что у конверта, только глубже */
+  --ink-2: #33397a;
+  --ink-soft: #4a4f8f;
+  --paper-navy: #1b2a63;
+  --cloud-white: rgb(255 255 255 / 0.32);
+  --line: rgb(29 39 102 / 0.22);
+
+  --script: var(--font-oblaka-script), var(--font-oblaka-script-kg), cursive;
+  --serif: var(--font-oblaka-serif), ui-serif, Georgia, serif;
+
+  --gutter: clamp(1.25rem, 5vw, 2rem);
+  --column: 36rem;
+  --section-y: clamp(4.25rem, 13vw, 7.5rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  background: var(--sky);
+}
+
+html,
+body {
+  margin: 0;
+  /* clip, а не hidden: облака выходят за края, но страница вбок не скроллится */
+  overflow-x: clip;
+}
+
+body {
+  min-height: 100svh;
+  background: var(--sky);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1.55;
+  font-variant-numeric: lining-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ================= КОНВЕРТ-ДВЕРИ ================= */
+
+.o-env {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  perspective: 1600px;
+  perspective-origin: 50% 50%;
+  /* до гидрации кнопки нет, но конверт уже закрывает страницу */
+  background: transparent;
+}
+
+.o-env-button {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.o-door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50.2%; /* перехлёст на полпикселя: на стыке не видно неба */
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.o-door--left {
+  left: 0;
+  transform-origin: 0 50%;
+}
+
+.o-door--right {
+  right: 0;
+  transform-origin: 100% 50%;
+  z-index: 2;
+}
+
+.o-door-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  background-color: var(--paper-navy);
+  background-image: url('/oblaka/paper-navy.webp');
+  background-size: 512px 512px;
+  overflow: hidden;
+}
+
+/* Изнанка створки: подкладка конверта, чуть светлее и теплее */
+.o-door-face--back {
+  transform: rotateY(180deg);
+  background-color: #2c3c86;
+  background-blend-mode: soft-light;
+}
+
+/* Клапаны конверта: верх, низ и боковой треугольник сходятся к печати */
+.o-flaps {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.o-door--right .o-flaps {
+  transform: scaleX(-1);
+}
+
+/* Стык створок: тень у края, как у плотно сомкнутых дверей */
+.o-door-face::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14%;
+  pointer-events: none;
+}
+
+.o-door--left .o-door-face::after {
+  right: 0;
+  background: linear-gradient(to left, rgb(3 8 30 / 0.38), rgb(3 8 30 / 0));
+}
+
+.o-door--right .o-door-face::after {
+  left: 0;
+  background: linear-gradient(to right, rgb(3 8 30 / 0.3), rgb(3 8 30 / 0));
+}
+
+/* Темнеет, пока створка поворачивается от света */
+.o-door-shade {
+  position: absolute;
+  inset: 0;
+  background: #050a24;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.o-seal {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: clamp(128px, 36vw, 200px);
+  aspect-ratio: 1;
+  transform: translate3d(-50%, -50%, 2px);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: none;
+}
+
+.o-seal-inner {
+  width: 100%;
+  height: 100%;
+  animation: o-seal-breathe 2.6s ease-in-out infinite;
+}
+
+.o-seal img {
+  width: 100%;
+  height: 100%;
+  /* Тень рисуется один раз: печать не размывается во время анимации */
+  filter: drop-shadow(0 10px 14px rgb(2 6 28 / 0.45)) drop-shadow(0 2px 3px rgb(2 6 28 / 0.35));
+}
+
+@keyframes o-seal-breathe {
+  50% {
+    transform: scale(1.035);
+  }
+}
+
+.o-env-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(50% + clamp(128px, 36vw, 200px) / 2 + 1.4rem);
+  z-index: 4;
+  margin: 0;
+  text-align: center;
+  color: #e9e6ff;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  animation: o-hint 2.4s ease-in-out infinite;
+}
+
+@keyframes o-hint {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.o-env.is-opening .o-env-hint,
+.o-env.is-opening .o-seal-inner {
+  animation: none;
+}
+
+/* ================= ЯЗЫК И МУЗЫКА ================= */
+
+.o-lang {
+  position: fixed;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: max(0.75rem, env(safe-area-inset-right));
+  z-index: 60;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.82);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 0.6) inset;
+}
+
+.o-lang button {
+  min-width: 3rem;
+  min-height: 2.5rem;
+  padding: 0 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.o-lang button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fff;
+}
+
+.o-music {
+  position: fixed;
+  right: max(0.75rem, env(safe-area-inset-right));
+  bottom: max(0.75rem, env(safe-area-inset-bottom));
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  width: 2.875rem;
+  height: 2.875rem;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.85);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.o-music-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 16px;
+}
+
+.o-music-bars span {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: 50% 100%;
+  transform: scaleY(0.35);
+}
+
+.o-music[aria-pressed='true'] .o-music-bars span {
+  animation: o-bars 0.9s ease-in-out infinite alternate;
+}
+
+.o-music-bars span:nth-child(2) {
+  animation-delay: -0.3s !important;
+}
+.o-music-bars span:nth-child(3) {
+  animation-delay: -0.6s !important;
+}
+.o-music-bars span:nth-child(4) {
+  animation-delay: -0.15s !important;
+}
+
+@keyframes o-bars {
+  to {
+    transform: scaleY(1);
+  }
+}
+
+/* ================= СЕКЦИИ ================= */
+
+.o-main {
+  position: relative;
+}
+
+.o-section {
+  position: relative;
+  padding: var(--section-y) var(--gutter);
+  overflow-x: clip;
+}
+
+.o-column {
+  position: relative;
+  z-index: 2;
+  max-width: var(--column);
+  margin: 0 auto;
+  text-align: center;
+}
+
+.o-script {
+  font-family: var(--script);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+/* Строка «пером»: поля внутри, чтобы росчерки не обрезала маска письма */
+.o-write {
+  display: block;
+  padding: 0.12em 0.45em 0.2em;
+  margin: -0.12em -0.45em -0.2em;
+}
+
+.o-title {
+  margin: 0 0 1.75rem;
+  font-size: clamp(2.75rem, 12vw, 4.25rem);
+}
+
+.o-text {
+  margin: 0 auto;
+  max-width: 30ch;
+  font-size: clamp(1.25rem, 4.6vw, 1.45rem);
+  line-height: 1.6;
+  color: var(--ink-2);
+  text-wrap: balance;
+}
+
+.o-illustration {
+  position: relative;
+  z-index: 2;
+  margin: 0 auto;
+  pointer-events: none;
+}
+
+.o-illustration img {
+  width: 100%;
+  height: auto;
+}
+
+/* ================= ОБЛАКА И ПТИЦЫ ================= */
+
+.o-cloud {
+  position: absolute;
+  z-index: 1;
+  width: clamp(280px, 82vw, 760px);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.o-cloud--left {
+  left: clamp(-260px, -24vw, -90px);
+}
+
+.o-cloud--right {
+  right: clamp(-260px, -24vw, -90px);
+}
+
+.o-cloud--small {
+  width: clamp(200px, 56vw, 520px);
+}
+
+.o-cloud-enter {
+  width: 100%;
+}
+
+.o-flip img {
+  transform: scaleX(-1);
+}
+
+.o-bird {
+  position: absolute;
+  left: 0;
+  /* за текстом: птица пролетает мимо, но не перекрывает адрес или программу */
+  z-index: 1;
+  width: clamp(68px, 19vw, 132px);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.o-bird--small {
+  width: clamp(54px, 14vw, 100px);
+}
+
+/* Взмах: птица чуть приподнимается и наклоняется — дешёвая иллюзия крыльев */
+.o-bird-flap {
+  animation: o-flap 0.9s ease-in-out infinite alternate;
+  transform-origin: 50% 60%;
+}
+
+@keyframes o-flap {
+  from {
+    transform: translateY(0) rotate(-3deg) scaleY(1);
+  }
+  to {
+    transform: translateY(-6%) rotate(3deg) scaleY(0.93);
+  }
+}
+
+/* ================= ПЕРВЫЙ ЭКРАН ================= */
+
+.o-hero {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding-top: max(5rem, env(safe-area-inset-top));
+  padding-bottom: 4rem;
+}
+
+.o-hero .o-cloud--hero-a {
+  bottom: -4%;
+  width: clamp(320px, 100vw, 900px);
+}
+
+.o-hero .o-cloud--hero-b {
+  top: 3%;
+  width: clamp(260px, 78vw, 700px);
+}
+
+.o-hero .o-cloud--hero-c {
+  top: 34%;
+}
+
+.o-invited {
+  display: block;
+  margin: 0;
+  font-size: clamp(2.1rem, 9.5vw, 3.4rem);
+}
+
+.o-names {
+  margin: 1.1rem 0 0;
+  font-size: clamp(4rem, 21vw, 7.5rem);
+  line-height: 1.05;
+}
+
+.o-names-and {
+  display: block;
+  margin: 0.1em 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 0.3em;
+  color: var(--ink-soft);
+}
+
+.o-date {
+  margin: 1.6rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.o-hero .o-bird {
+  top: 12%;
+}
+
+.o-hero-dove-float {
+  animation: o-float 5s ease-in-out infinite;
+}
+
+@keyframes o-float {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* ================= ПРИГЛАШЕНИЕ ================= */
+
+.o-bow {
+  width: clamp(120px, 32vw, 180px);
+  margin-bottom: 1.5rem;
+}
+
+/* ================= ТАЙМЕР ================= */
+
+.o-rings {
+  width: clamp(200px, 58vw, 300px);
+  margin-bottom: 1.25rem;
+}
+
+.o-countdown {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(0.4rem, 2vw, 0.9rem);
+  margin: 0 auto;
+  max-width: 30rem;
+}
+
+.o-countdown-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.9rem 0.25rem 0.75rem;
+  border-radius: 1.1rem;
+  background: var(--cloud-white);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.5) inset;
+}
+
+.o-countdown-value {
+  font-size: clamp(2rem, 9vw, 2.75rem);
+  line-height: 1;
+  font-weight: 500;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.o-countdown-label {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.o-countdown-started {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+/* ================= ПРОГРАММА ================= */
+
+.o-program-wrap {
+  display: grid;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.o-cake {
+  width: clamp(150px, 42vw, 240px);
+}
+
+.o-program {
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  max-width: 24rem;
+}
+
+.o-program-item {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.o-program-item:last-child {
+  border-bottom: 0;
+}
+
+.o-program-time {
+  font-style: italic;
+  font-size: 1.35rem;
+  line-height: 1.3;
+  color: var(--ink-2);
+}
+
+.o-program-title {
+  display: block;
+  font-size: 1.25rem;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.o-program-note {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+}
+
+@media (min-width: 760px) {
+  .o-section--wide .o-column {
+    max-width: 52rem;
+  }
+
+  .o-program-wrap {
+    grid-template-columns: 0.8fr 1fr;
+    gap: 3rem;
+  }
+
+  .o-cake {
+    width: 100%;
+    max-width: 280px;
+  }
+}
+
+/* ================= ДРЕСС-КОД ================= */
+
+.o-flowers {
+  width: clamp(190px, 56vw, 300px);
+  margin-bottom: 1.25rem;
+}
+
+.o-swatches {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 4.75rem));
+  justify-content: center;
+  gap: 1rem clamp(0.5rem, 3vw, 1.4rem);
+  margin: 0 0 1.75rem;
+  padding: 0;
+  list-style: none;
+}
+
+.o-swatch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  color: var(--ink-2);
+}
+
+.o-swatch-dot {
+  width: clamp(2.9rem, 14vw, 3.6rem);
+  height: clamp(2.9rem, 14vw, 3.6rem);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px rgb(255 255 255 / 0.7),
+    0 6px 14px rgb(29 39 102 / 0.18);
+}
+
+/* ================= МЕСТО ================= */
+
+.o-fountain {
+  width: clamp(240px, 78vw, 420px);
+  margin-bottom: 1.25rem;
+}
+
+.o-venue-name {
+  margin: 0;
+  font-size: clamp(1.5rem, 6vw, 1.85rem);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.o-venue-address {
+  margin: 0.4rem 0 1.75rem;
+  font-size: 1.2rem;
+  color: var(--ink-soft);
+}
+
+.o-buttons {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 22rem;
+  margin: 0 auto;
+}
+
+.o-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.o-button:active {
+  transform: scale(0.97);
+}
+
+.o-button--quiet {
+  background: transparent;
+  color: var(--ink);
+}
+
+/* ================= АНКЕТА ================= */
+
+.o-form {
+  display: grid;
+  gap: 1.6rem;
+  text-align: left;
+  max-width: 26rem;
+  margin: 0 auto;
+}
+
+.o-field {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.o-label {
+  padding: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-2);
+}
+
+.o-input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.6rem 0.9rem;
+  border: 1.5px solid rgb(29 39 102 / 0.35);
+  border-radius: 0.9rem;
+  background: rgb(255 255 255 / 0.55);
+  font-size: 1.15rem;
+  color: var(--ink);
+}
+
+.o-input:focus {
+  border-color: var(--ink);
+  outline: none;
+  background: rgb(255 255 255 / 0.8);
+}
+
+.o-input::placeholder {
+  color: rgb(29 39 102 / 0.5);
+}
+
+.o-textarea {
+  min-height: 6rem;
+  resize: vertical;
+}
+
+.o-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.o-choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding: 0 0.75rem;
+  border: 1.5px solid rgb(29 39 102 / 0.35);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.4);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+
+.o-choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.o-choice:has(input:checked) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #fff;
+}
+
+.o-choice:has(input:focus-visible) {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.o-stepper {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.o-stepper button {
+  width: 3rem;
+  height: 3rem;
+  border: 1.5px solid rgb(29 39 102 / 0.35);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.5);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.o-stepper button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.o-stepper output {
+  min-width: 1.5rem;
+  text-align: center;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.o-error {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 1rem;
+  color: #7a1838;
+}
+
+.o-submit {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.o-thanks {
+  outline: none;
+}
+
+.o-thanks-title {
+  margin: 0;
+  font-size: clamp(2.4rem, 10vw, 3.4rem);
+}
+
+.o-thanks-text {
+  margin: 0.75rem 0 0;
+}
+
+/* ================= ФИНАЛ ================= */
+
+.o-finale {
+  min-height: 88svh;
+  display: grid;
+  place-items: center;
+  padding-bottom: calc(var(--section-y) + env(safe-area-inset-bottom));
+}
+
+.o-finale .o-cloud--left {
+  top: 6%;
+}
+
+.o-finale .o-cloud--right {
+  bottom: 4%;
+}
+
+.o-waiting {
+  margin: 0;
+  font-size: clamp(3.4rem, 16vw, 5.5rem);
+}
+
+.o-finale-names {
+  margin: 0.9rem 0 0;
+  font-size: clamp(1.9rem, 8vw, 2.6rem);
+}
+
+.o-finale-seal {
+  width: clamp(84px, 22vw, 120px);
+  margin: 2rem auto 0;
+}
+
+.o-footer {
+  position: relative;
+  z-index: 2;
+  padding: 0 var(--gutter) calc(2rem + env(safe-area-inset-bottom));
+  text-align: center;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+}
+
+.o-footer a {
+  color: inherit;
+}
+
+/* ================= МЕНЬШЕ ДВИЖЕНИЯ ================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .o-seal-inner,
+  .o-env-hint,
+  .o-bird-flap,
+  .o-hero-dove-float,
+  .o-music[aria-pressed='true'] .o-music-bars span {
+    animation: none !important;
+  }
+}
