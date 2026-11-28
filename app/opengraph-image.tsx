@@ -41,7 +41,8 @@ export default async function OpengraphImage() {
           position: 'relative',
           alignItems: 'center',
           justifyContent: 'center',
-          background: '#b2a3f4',
+          backgroundImage:
+            'radial-gradient(ellipse 60% 55% at 50% 48%, rgba(241,237,255,0.9), rgba(241,237,255,0) 72%), linear-gradient(to bottom, #cbbfff, #c4b7fc 55%, #b2a3f4)',
           color: ink,
           fontFamily: 'Text',
         }}

@@ -48,7 +48,7 @@ export function Envelope() {
     setPhase('opening');
     // Музыка стартует синхронно, внутри обработчика касания: иначе браузер заблокирует звук.
     startMusic();
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#b2a3f4');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#cbbfff');
 
     const q = gsap.utils.selector(el);
     if (reduced) {
