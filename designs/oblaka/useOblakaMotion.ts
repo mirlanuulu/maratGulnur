@@ -17,7 +17,8 @@ import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap';
  *   — анимируются только transform, opacity и clip-path;
  *   — появления по прокрутке собраны пачками (ScrollTrigger.batch): всё, что вошло
  *     в экран за один кадр, проявляется одной анимацией с небольшим шагом;
- *   — срабатывают заранее, ещё на подходе к экрану (за 140–160 px), и коротко (0,7–0,95 с);
+ *   — блоки срабатывают заранее, ещё на подходе к экрану (за 160 px), и коротко (0,7 с);
+ *     заголовки — как только показались, и спокойно (1,4–2 с);
  *   — пролистали блок быстрее, чем он успел проявиться, — анимация сразу доводится
  *     до конца: ничего не остаётся полупрозрачным и не «догоняет» гостя.
  */
@@ -26,8 +27,10 @@ const MOTION_OK = '(prefers-reduced-motion: no-preference)';
 const HIDDEN_LINE = 'inset(-20% 100% -20% -4%)';
 const SHOWN_LINE = 'inset(-20% -4% -20% -4%)';
 
-/** Строка открывается тем дольше, чем она длиннее, но не дольше 0,95 с. */
+/** Имена первого экрана: строка открывается тем дольше, чем она длиннее, но не дольше 0,95 с. */
 const writeDuration = (el: Element) => Math.min(0.95, 0.4 + (el.textContent?.trim().length ?? 6) * 0.03);
+/** Заголовки секций — спокойнее: 1,4–2 с, как будто их выводят от руки. */
+const titleDuration = (el: Element) => Math.min(2, 1.1 + (el.textContent?.trim().length ?? 6) * 0.045);
 
 /** Довести анимации элементов до конца сразу (гость пролистал блок раньше, чем он проявился). */
 const finish = (targets: Element[]) => gsap.getTweensOf(targets).forEach((tween) => tween.progress(1));
@@ -89,12 +92,12 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
         /* ---------- ниже первого экрана: пачками, заранее, без опозданий ---------- */
         const lines = outsideHero('[data-write]');
         ScrollTrigger.batch(lines, {
-          // на подходе: строка начинает открываться за 140 px до края экрана
-          start: 'top bottom+=140',
+          // как только заголовок показался у нижнего края — его видно с самого начала
+          start: 'top bottom-=40',
           once: true,
           onEnter: (batch) =>
             batch.forEach((line, i) =>
-              gsap.to(line, { clipPath: SHOWN_LINE, duration: writeDuration(line), ease: 'power1.inOut', delay: i * 0.08 }),
+              gsap.to(line, { clipPath: SHOWN_LINE, duration: titleDuration(line), ease: 'sine.inOut', delay: i * 0.12 }),
             ),
         });
 

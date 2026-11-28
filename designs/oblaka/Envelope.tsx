@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useIntro } from '@/components/providers/IntroProvider';
 import { useLocale } from '@/components/providers/LocaleProvider';
 import { useMusic } from '@/components/providers/MusicProvider';
@@ -9,28 +9,140 @@ import { gsap } from '@/lib/gsap';
 import { useReducedMotion } from '@/lib/motion';
 
 /*
- * Конверт из синей бумаги, который открывается как двери. Клапаны сходятся к центру,
- * на правой створке у стыка — сургучная печать. По касанию печать вдавливается,
- * створки распахиваются наружу, к гостю, и за ними лавандовое небо с облаками.
- * Только 3D-transform: GPU поворачивает две готовые картинки, ничего не перерисовывается.
+ * Конверт из синей бумаги на весь экран. Четыре клапана сходятся к центру:
+ * снизу нижний, на нём боковые, поверх всех — верхний. Верхний главный: он больше,
+ * заходит ниже центра и отбрасывает тень на остальные; на его кончике — сургучная печать.
+ * Кончики клапанов в центре скруглены, у каждого клапана — мягкая тень и светлая кромка.
+ *
+ * Формы считаются в пикселях под размер экрана (clip-path: path), поэтому скругления
+ * ровные на любом устройстве. До первого кадра на клиенте работают запасные
+ * треугольники из CSS (polygon) — конверт виден сразу.
+ *
+ * По касанию печать вдавливается, верхний клапан поднимается к гостю и уходит вверх,
+ * следом боковые раскрываются в стороны и нижний опускается. Только 3D-transform
+ * и opacity: видеокарта поворачивает четыре готовых слоя, ничего не перерисовывается.
  */
 
-/** Клапаны конверта на одной створке: стык справа, клапаны сходятся к его середине. */
-function Flaps() {
+type Side = 'top' | 'bottom' | 'left' | 'right';
+type Pt = [number, number];
+
+/** Многоугольник со скруглёнными вершинами: у каждой вершины свой радиус (0 — острый угол). */
+function roundedPath(points: Pt[], radii: number[]): string {
+  const n = points.length;
+  const at = (i: number) => points[(i + n) % n]!;
+  const toward = (from: Pt, to: Pt, r: number): Pt => {
+    const len = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1;
+    const k = Math.min(r, len / 2) / len;
+    return [from[0] + (to[0] - from[0]) * k, from[1] + (to[1] - from[1]) * k];
+  };
+  const f = (p: Pt) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+  let d = '';
+  for (let i = 0; i < n; i++) {
+    const v = at(i);
+    const r = radii[i] ?? 0;
+    if (!r) {
+      d += `${i ? 'L' : 'M'} ${f(v)} `;
+      continue;
+    }
+    const a = toward(v, at(i - 1), r);
+    const b = toward(v, at(i + 1), r);
+    d += `${i ? 'L' : 'M'} ${f(a)} Q ${f(v)} ${f(b)} `;
+  }
+  return `${d}Z`;
+}
+
+interface Shape {
+  w: number;
+  h: number;
+  face: Record<Side, string>;
+  back: Record<Side, string>;
+  /** Кончик верхнего клапана в долях высоты — там печать. */
+  tip: number;
+}
+
+/** Формы клапанов под экран w×h. На узком экране плечи верхнего клапана ниже — кончик мягче. */
+function buildShape(w: number, h: number): Shape {
+  const narrow = w / h < 0.75;
+  const tip = narrow ? 0.58 : 0.57;
+  const shoulder = (narrow ? 0.3 : 0.17) * h;
+  const hip = (narrow ? 0.74 : 0.8) * h;
+  const R = Math.min(w, h) * 0.07; // радиус кончиков в центре
+  const cx = w / 2;
+  const cy = h / 2;
+  const reach = w * 0.045; // боковые клапаны заходят за центр
+
+  const polys: Record<Side, { pts: Pt[]; r: number[] }> = {
+    top: { pts: [[0, 0], [w, 0], [w, shoulder], [cx, tip * h], [0, shoulder]], r: [0, 0, 0, R, 0] },
+    bottom: { pts: [[0, h], [0, hip], [cx, cy + h * 0.02], [w, hip], [w, h]], r: [0, 0, R, 0, 0] },
+    left: { pts: [[0, 0], [cx + reach, cy], [0, h]], r: [0, R, 0] },
+    right: { pts: [[w, 0], [w, h], [cx - reach, cy]], r: [0, 0, R] },
+  };
+  // Изнанка повёрнута на 180° вокруг центра слоя: зеркалим форму, чтобы после поворота она совпала.
+  const mirror = (side: Side, [x, y]: Pt): Pt => (side === 'left' || side === 'right' ? [w - x, y] : [x, h - y]);
+  const face = {} as Record<Side, string>;
+  const back = {} as Record<Side, string>;
+  (Object.keys(polys) as Side[]).forEach((side) => {
+    const { pts, r } = polys[side];
+    face[side] = roundedPath(pts, r);
+    back[side] = roundedPath(
+      pts.map((p) => mirror(side, p)),
+      r,
+    );
+  });
+  return { w, h, face, back, tip };
+}
+
+function useShape() {
+  const [shape, setShape] = useState<Shape | null>(null);
+  useEffect(() => {
+    let raf = 0;
+    const update = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => setShape(buildShape(window.innerWidth, window.innerHeight)));
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', update);
+    };
+  }, []);
+  return shape;
+}
+
+/** Клапан: тень на нижележащие клапаны, лицо, изнанка, светлая кромка сгиба. */
+function Flap({ side, shape, children }: { side: Side; shape: Shape | null; children?: ReactNode }) {
+  const clip = (d?: string): CSSProperties | undefined => (d ? { clipPath: `path("${d}")` } : undefined);
+  const d = shape?.face[side];
   return (
-    <svg className="o-flaps" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      {/* верхний клапан — чуть светлее, на него падает свет */}
-      <polygon points="0,0 100,0 100,50" fill="rgb(255 255 255 / 0.045)" />
-      {/* нижний клапан — в тени верхних */}
-      <polygon points="0,100 100,100 100,50" fill="rgb(2 6 30 / 0.2)" />
-      {/* сгибы: светлая кромка и тень под ней */}
-      <g fill="none" vectorEffect="non-scaling-stroke">
-        <line x1="0" y1="0" x2="100" y2="50" stroke="rgb(2 6 30 / 0.45)" strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
-        <line x1="0" y1="0" x2="100" y2="50" stroke="rgb(170 190 255 / 0.28)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-        <line x1="0" y1="100" x2="100" y2="50" stroke="rgb(2 6 30 / 0.5)" strokeWidth="2.4" vectorEffect="non-scaling-stroke" />
-        <line x1="0" y1="100" x2="100" y2="50" stroke="rgb(170 190 255 / 0.22)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-      </g>
-    </svg>
+    <div className={`o-flap o-flap--${side}`}>
+      {d && side !== 'bottom' && (
+        // Нижний клапан лежит на самом дне — тени ему отбрасывать не на что.
+        <svg className="o-flap-shadow" viewBox={`0 0 ${shape!.w} ${shape!.h}`} aria-hidden="true">
+          <defs>
+            <filter id={`o-shadow-${side}`} x="-5%" y="-5%" width="110%" height="110%">
+              <feGaussianBlur stdDeviation={side === 'top' ? 9 : 7} />
+            </filter>
+          </defs>
+          <path
+            d={d}
+            fill={side === 'top' ? 'rgb(2 6 30 / 0.45)' : 'rgb(2 6 30 / 0.32)'}
+            filter={`url(#o-shadow-${side})`}
+            transform={side === 'top' ? 'translate(0 7)' : 'translate(0 4)'}
+          />
+        </svg>
+      )}
+      <div className="o-flap-face" style={clip(d)}>
+        <div className="o-flap-dim" />
+      </div>
+      <div className="o-flap-back" style={clip(shape?.back[side])} />
+      {d && (
+        <svg className="o-flap-edge" viewBox={`0 0 ${shape!.w} ${shape!.h}`} aria-hidden="true">
+          <path d={d} fill="none" stroke="rgb(175 195 255 / 0.28)" strokeWidth="1" />
+        </svg>
+      )}
+      {children}
+    </div>
   );
 }
 
@@ -41,6 +153,7 @@ export function Envelope() {
   const reduced = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
   const [gone, setGone] = useState(false);
+  const shape = useShape();
 
   function open() {
     const el = root.current;
@@ -64,38 +177,35 @@ export function Envelope() {
       // печать вдавливается и отпускает
       .to(q('.o-seal img'), { scale: 0.9, duration: 0.16, ease: 'power2.in' }, 0)
       .to(q('.o-seal img'), { scale: 1, duration: 0.35, ease: 'back.out(3)' }, 0.16)
-      // створки распахиваются наружу, к гостю, и уходят за края экрана; от света темнеют
-      .to(q('.o-door--left'), { rotateY: -108, duration: 1.9, ease: 'power2.inOut' }, 0.3)
-      .to(q('.o-door--right'), { rotateY: 108, duration: 1.9, ease: 'power2.inOut' }, 0.36)
-      .to(q('.o-door-shade'), { opacity: 0.55, duration: 1.6, ease: 'power1.in' }, 0.4)
-      // за створками открывается небо — запускаем первый экран
-      .add(() => setPhase('opened'), 0.75)
-      .to(el, { opacity: 0, duration: 0.45, ease: 'power1.out' }, 1.85);
+      // верхний клапан поднимается к гостю и переворачивается вверх, за край экрана
+      .to(q('.o-flap--top'), { rotateX: 178, duration: 1.35, ease: 'power2.inOut' }, 0.35)
+      // тень и кромка гаснут, когда клапан отрывается от бумаги: в повороте они не нужны и лишь нагружают видеокарту
+      .to(q('.o-flap--top .o-flap-shadow, .o-flap--top .o-flap-edge'), { autoAlpha: 0, duration: 0.3 }, 0.35)
+      // боковые раскрываются в стороны, нижний опускается; клапаны темнеют, уходя от света
+      .to(q('.o-flap--left'), { rotateY: -112, duration: 1.3, ease: 'power2.inOut' }, 0.95)
+      .to(q('.o-flap--right'), { rotateY: 112, duration: 1.3, ease: 'power2.inOut' }, 0.95)
+      .to(q('.o-flap--left .o-flap-shadow, .o-flap--right .o-flap-shadow, .o-flap--left .o-flap-edge, .o-flap--right .o-flap-edge, .o-flap--bottom .o-flap-edge'), { autoAlpha: 0, duration: 0.3 }, 0.95)
+      .to(q('.o-flap--bottom'), { rotateX: -112, duration: 1.25, ease: 'power2.inOut' }, 1.1)
+      .to(q('.o-flap--left .o-flap-dim, .o-flap--right .o-flap-dim, .o-flap--bottom .o-flap-dim'), { opacity: 0.5, duration: 1.1, ease: 'power1.in' }, 1)
+      // за клапанами небо — запускаем первый экран
+      .add(() => setPhase('opened'), 1.25)
+      .to(el, { opacity: 0, duration: 0.45, ease: 'power1.out' }, 2.0);
   }
 
   if (gone) return null;
 
   return (
-    <div ref={root} className="o-env" data-intro>
-      <div className="o-door o-door--left">
-        <div className="o-door-face">
-          <Flaps />
-          <div className="o-door-shade" />
-        </div>
-        <div className="o-door-face o-door-face--back" />
-      </div>
-      <div className="o-door o-door--right">
-        <div className="o-door-face">
-          <Flaps />
-          <div className="o-door-shade" />
-        </div>
-        <div className="o-door-face o-door-face--back" />
+    <div ref={root} className="o-env" data-intro style={shape ? ({ '--tip': `${shape.tip * 100}%` } as CSSProperties) : undefined}>
+      <Flap side="bottom" shape={shape} />
+      <Flap side="left" shape={shape} />
+      <Flap side="right" shape={shape} />
+      <Flap side="top" shape={shape}>
         <div className="o-seal">
           <div className="o-seal-inner">
             <Image src="/oblaka/seal.webp" width={520} height={520} alt="" sizes="200px" priority />
           </div>
         </div>
-      </div>
+      </Flap>
       <p className="o-env-hint" aria-hidden="true">
         {t.oblaka.tapSeal}
       </p>
