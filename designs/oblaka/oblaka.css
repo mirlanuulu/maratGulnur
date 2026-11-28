@@ -485,6 +485,15 @@ textarea {
   width: clamp(54px, 14vw, 100px);
 }
 
+/* Разворот при обратной прокрутке: за полсекунды, без рывка */
+.o-face {
+  transition: transform 0.45s ease-in-out;
+}
+
+.o-bird.is-back .o-face {
+  transform: scaleX(-1);
+}
+
 /* Бабочка мельче голубя и порхает: крылья то раскрываются, то складываются к телу */
 .o-bird--butterfly {
   width: clamp(44px, 11vw, 78px);

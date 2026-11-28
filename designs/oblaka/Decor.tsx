@@ -70,13 +70,16 @@ export function Bird({ kind, to, top, small }: BirdProps) {
     >
       {/* Голубей ведёт сама прокрутка, без взмахов. Бабочка порхает: крылья сжимаются
           по ширине — одно свойство transform, его рисует видеокарта. */}
-      {kind === 'butterfly' ? (
-        <div className="o-wingbeat">
-          <Image src={bird.src} width={bird.width} height={bird.height} alt="" sizes="90px" />
-        </div>
-      ) : (
-        <Image src={bird.src} width={bird.width} height={bird.height} alt="" sizes="140px" />
-      )}
+      {/* o-face разворачивается, когда гость листает назад: птица летит головой вперёд */}
+      <div className="o-face">
+        {kind === 'butterfly' ? (
+          <div className="o-wingbeat">
+            <Image src={bird.src} width={bird.width} height={bird.height} alt="" sizes="90px" />
+          </div>
+        ) : (
+          <Image src={bird.src} width={bird.width} height={bird.height} alt="" sizes="140px" />
+        )}
+      </div>
     </div>
   );
 }

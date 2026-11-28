@@ -138,7 +138,23 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
             invalidateOnRefresh: true,
           };
           // Через экран — ровно, по высоте — волной: две анимации разных свойств на одной прокрутке.
-          gsap.fromTo(bird, { x: from }, { x: to, ease: 'none', scrollTrigger: flight });
+          // Когда листают назад, птица летит обратно: разворачиваем её головой вперёд.
+          // Смотрим на само движение (оно сглажено), а не на прокрутку — иначе разворот опережал бы полёт.
+          let last = 0;
+          gsap.fromTo(
+            bird,
+            { x: from },
+            {
+              x: to,
+              ease: 'none',
+              scrollTrigger: flight,
+              onUpdate() {
+                const now = this.progress();
+                if (Math.abs(now - last) > 0.002) bird.classList.toggle('is-back', now < last);
+                last = now;
+              },
+            },
+          );
           gsap.fromTo(
             bird,
             { y: 30 },
