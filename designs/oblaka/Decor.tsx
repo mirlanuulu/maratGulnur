@@ -1,48 +1,36 @@
 import Image from 'next/image';
-import type { CSSProperties } from 'react';
 
 /*
- * Облака и птицы. Двигает их useOblakaMotion по data-атрибутам:
- * облако дрейфует при прокрутке (data-drift), птица пересекает экран (data-fly).
- * Облака и птиц можно зеркалить, чтобы рядом не стояли одинаковые.
+ * Цветы первого экрана и птицы. Двигает их useOblakaMotion по data-атрибутам:
+ * цветы появляются, когда открываются двери (data-enter), букет всплывает при
+ * прокрутке (data-drift), птица пересекает экран (data-fly).
+ * Гирлянду и птиц можно зеркалить, чтобы слева и справа было симметрично.
  */
 
-const CLOUDS = {
-  1: { src: '/oblaka/cloud-1.webp', width: 1080, height: 599 },
-  2: { src: '/oblaka/cloud-2.webp', width: 1080, height: 599 },
-  3: { src: '/oblaka/cloud-3.webp', width: 1080, height: 642 },
+const FLORA = {
+  garland: { src: '/oblaka/garland.webp', width: 310, height: 963, sizes: '(max-width: 600px) 28vw, 230px' },
+  roses: { src: '/oblaka/roses.webp', width: 698, height: 399, sizes: '(max-width: 760px) 88vw, 640px' },
 } as const;
 
-interface CloudProps {
-  kind: keyof typeof CLOUDS;
-  side: 'left' | 'right';
+interface FloraProps {
+  kind: keyof typeof FLORA;
+  className: string;
   flip?: boolean;
-  small?: boolean;
-  className?: string;
-  style?: CSSProperties;
-  /** Первый экран: облако «въезжает» сбоку, когда открываются двери. */
-  enter?: boolean;
-  priority?: boolean;
+  /** Откуда появляется, когда открываются двери: гирлянда — сверху, букет — снизу. */
+  enter: 'down' | 'up';
+  /** Букет при прокрутке чуть всплывает. */
+  drift?: boolean;
 }
 
-export function Cloud({ kind, side, flip, small, className = '', style, enter, priority }: CloudProps) {
-  const cloud = CLOUDS[kind];
+export function Flora({ kind, className, flip, enter, drift }: FloraProps) {
+  const flora = FLORA[kind];
   return (
-    <div
-      aria-hidden="true"
-      data-drift={side}
-      className={['o-cloud', `o-cloud--${side}`, small ? 'o-cloud--small' : '', flip ? 'o-flip' : '', className].join(' ')}
-      style={style}
-    >
-      <div className="o-cloud-enter" data-enter={enter ? side : undefined}>
-        <Image
-          src={cloud.src}
-          width={cloud.width}
-          height={cloud.height}
-          alt=""
-          sizes="(max-width: 600px) 82vw, 760px"
-          priority={priority}
-        />
+    <div aria-hidden="true" data-drift={drift ? 'up' : undefined} className={`o-flora ${className} ${flip ? 'o-flip' : ''}`}>
+      <div data-enter={enter}>
+        {/* гирлянда колышется от ветра: CSS-поворот от точки крепления */}
+        <div className={kind === 'garland' ? 'o-sway' : undefined}>
+          <Image src={flora.src} width={flora.width} height={flora.height} alt="" sizes={flora.sizes} priority />
+        </div>
       </div>
     </div>
   );

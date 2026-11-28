@@ -7,11 +7,12 @@ import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap';
  * Все движения «Облаков» в одном месте, по data-атрибутам разметки:
  *   data-write   — строка пишется «пером»: маска открывает её слева направо;
  *   data-reveal  — проявляется снизу вверх один раз;
- *   data-drift   — облако первого экрана медленно плывёт к центру при прокрутке;
+ *   data-drift   — букет первого экрана чуть всплывает при прокрутке;
  *   data-ribbon  — лента под бантом растягивается от узла к краям;
  *   data-fly     — птица пересекает экран вместе с прокруткой;
  *   data-float   — иллюстрация чуть плывёт навстречу прокрутке;
- *   data-enter   — облако первого экрана въезжает сбоку, когда открылись двери.
+ *   data-enter   — цветы первого экрана появляются, когда открылись двери:
+ *                  гирлянды спускаются сверху (down), букет поднимается снизу (up).
  *
  * Плавность: только transform, opacity и clip-path; облака и птицы привязаны
  * к прокрутке через scrub с небольшим сглаживанием, поэтому не дёргаются.
@@ -32,8 +33,8 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
       mm.add(MOTION_OK, () => {
         gsap.set('[data-write]', { clipPath: HIDDEN_LINE });
         gsap.set('[data-reveal]', { opacity: 0, y: 34 });
-        gsap.set('[data-enter="left"]', { xPercent: -70, opacity: 0 });
-        gsap.set('[data-enter="right"]', { xPercent: 70, opacity: 0 });
+        gsap.set('[data-enter="down"]', { yPercent: -45, opacity: 0 });
+        gsap.set('[data-enter="up"]', { yPercent: 35, opacity: 0 });
         gsap.set('[data-hero-bird]', { opacity: 0 });
         gsap.set('[data-ribbon]', { scaleX: 0 });
       });
@@ -51,7 +52,7 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
 
         /* ---------- первый экран: облака въезжают, надписи пишутся по очереди ---------- */
         const intro = gsap.timeline({ defaults: { ease: 'power3.out' } });
-        intro.to('[data-enter]', { xPercent: 0, opacity: 1, duration: 2.2, stagger: 0.12 }, 0);
+        intro.to('[data-enter]', { yPercent: 0, opacity: 1, duration: 2.2, stagger: 0.12 }, 0);
         // строка-приглашение → имена пером (между ними «&») → черта, дата, место
         intro.to(hero?.querySelectorAll('[data-reveal="first"]') ?? [], { opacity: 1, y: 0, duration: 1.1 }, 0.3);
         const lines = hero?.querySelectorAll('[data-write]') ?? [];
@@ -110,21 +111,14 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
           });
         });
 
-        gsap.utils.toArray<HTMLElement>('[data-drift]').forEach((cloud) => {
-          const dir = cloud.dataset.drift === 'left' ? 1 : -1;
+        gsap.utils.toArray<HTMLElement>('[data-drift]').forEach((flora) => {
           gsap.fromTo(
-            cloud,
-            { xPercent: -dir * 12, yPercent: 14 },
+            flora,
+            { yPercent: 0 },
             {
-              xPercent: dir * 6,
-              yPercent: -14,
+              yPercent: -22,
               ease: 'none',
-              scrollTrigger: {
-                trigger: cloud.closest('section') ?? cloud,
-                start: 'top bottom',
-                end: 'bottom top',
-                scrub: 0.9,
-              },
+              scrollTrigger: { trigger: flora.closest('section') ?? flora, start: 'top top', end: 'bottom top', scrub: 0.9 },
             },
           );
         });
@@ -166,7 +160,7 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
       // Меньше движения: всё сразу на местах.
       mm.add('(prefers-reduced-motion: reduce)', () => {
         gsap.set('[data-write]', { clipPath: 'none' });
-        gsap.set('[data-reveal], [data-enter], [data-hero-bird]', { opacity: 1, y: 0, xPercent: 0, x: 0 });
+        gsap.set('[data-reveal], [data-enter], [data-hero-bird]', { opacity: 1, y: 0, yPercent: 0, x: 0 });
         gsap.set('[data-ribbon]', { scaleX: 1 });
       });
     },

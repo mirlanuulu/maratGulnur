@@ -6,7 +6,7 @@ import { useInvite } from '@/components/providers/InviteProvider';
 import { useLocale } from '@/components/providers/LocaleProvider';
 import { formatEventDate, mapLinks } from '@/lib/invite';
 import { twoDigits, useCountdown } from '@/lib/useCountdown';
-import { Art, Bird, Cloud } from './Decor';
+import { Art, Bird, Flora } from './Decor';
 
 /* ================= ПЕРВЫЙ ЭКРАН ================= */
 
@@ -23,13 +23,13 @@ export function Hero() {
 
   return (
     <section className="o-section o-hero" data-hero>
-      <Cloud kind={2} side="left" flip small className="o-cloud--hero-tl" enter priority />
-      <Cloud kind={1} side="right" small className="o-cloud--hero-tr" enter priority />
-      <Cloud kind={3} side="left" className="o-cloud--hero-bl" enter priority />
-      <Cloud kind={2} side="right" className="o-cloud--hero-br" enter priority />
+      {/* Цветочные гирлянды свисают из верхних углов, внизу — букет роз. */}
+      <Flora kind="garland" className="o-flora--garland-left" enter="down" />
+      <Flora kind="garland" className="o-flora--garland-right" flip enter="down" />
+      <Flora kind="roses" className="o-flora--roses" enter="up" drift />
 
-      {/* Голубь влетает, когда открываются двери, и парит у левого облака. */}
-      <div aria-hidden="true" className="o-bird o-bird--small" data-hero-bird style={{ top: '15%', left: '13%' }}>
+      {/* Голубь влетает, когда открываются двери, и парит между гирляндами. */}
+      <div aria-hidden="true" className="o-bird o-bird--small" data-hero-bird style={{ top: '9%', left: 'auto', right: '30%' }}>
         <div className="o-hero-dove-float">
           <div className="o-bird-flap">
             <Image src="/oblaka/dove-sketch.webp" width={640} height={640} alt="" sizes="100px" priority />

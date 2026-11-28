@@ -14,7 +14,6 @@
   --ink-violet: #3f3595; /* имена: чернила с фиолетовым, в тон небу */
   --ink-violet-soft: #5b51b3;
   --paper-navy: #1b2a63;
-  --cloud-white: rgb(255 255 255 / 0.32);
   --line: rgb(29 39 102 / 0.22);
 
   --script: var(--font-oblaka-script), var(--font-oblaka-script-kg), cursive;
@@ -397,30 +396,55 @@ textarea {
   height: auto;
 }
 
-/* ================= ОБЛАКА И ПТИЦЫ ================= */
+/* ================= ЦВЕТЫ И ПТИЦЫ ================= */
 
-.o-cloud {
+.o-flora {
   position: absolute;
   z-index: 1;
-  width: clamp(280px, 82vw, 760px);
   pointer-events: none;
   will-change: transform;
 }
 
-.o-cloud--left {
-  left: clamp(-260px, -24vw, -90px);
+/* Гирлянды свисают из верхних углов, точка крепления — верх */
+.o-flora--garland-left,
+.o-flora--garland-right {
+  top: -1.5%;
+  width: var(--garland-w);
 }
 
-.o-cloud--right {
-  right: clamp(-260px, -24vw, -90px);
+.o-flora--garland-left {
+  left: clamp(-24px, -2vw, 0px);
 }
 
-.o-cloud--small {
-  width: clamp(200px, 56vw, 520px);
+.o-flora--garland-right {
+  right: clamp(-24px, -2vw, 0px);
 }
 
-.o-cloud-enter {
-  width: 100%;
+/* Букет роз внизу, по центру */
+.o-flora--roses {
+  left: 0;
+  right: 0;
+  bottom: var(--roses-gap);
+  width: var(--roses-w);
+  margin: 0 auto;
+}
+
+.o-sway {
+  transform-origin: 50% 0;
+  animation: o-sway 7s ease-in-out infinite alternate;
+}
+
+.o-flora--garland-right .o-sway {
+  animation-delay: -3.5s;
+}
+
+@keyframes o-sway {
+  from {
+    transform: rotate(-1.2deg);
+  }
+  to {
+    transform: rotate(1.4deg);
+  }
 }
 
 .o-flip img {
@@ -459,32 +483,23 @@ textarea {
 /* ================= ПЕРВЫЙ ЭКРАН ================= */
 
 .o-hero {
+  /* размеры цветов: от них считаются отступы, чтобы текст вставал между ними */
+  --garland-w: clamp(80px, 22vw, 230px);
+  --roses-w: clamp(240px, 74vw, 520px);
+  --roses-gap: clamp(0.5rem, 3vh, 2rem);
   display: grid;
   place-items: center;
   min-height: 100svh;
   padding-top: max(5.5rem, env(safe-area-inset-top));
-  padding-bottom: clamp(7rem, 26vw, 10rem);
+  /* место под букет роз: его высота (ширина × 0,572) и зазор */
+  padding-bottom: calc(var(--roses-w) * 0.572 + var(--roses-gap) + 1rem);
 }
 
-/* облака: два в верхних углах, гряда снизу */
-.o-hero .o-cloud--hero-tl {
-  top: 1%;
-  width: clamp(230px, 64vw, 560px);
-}
-
-.o-hero .o-cloud--hero-tr {
-  top: 7%;
-  width: clamp(190px, 50vw, 470px);
-}
-
-.o-hero .o-cloud--hero-bl {
-  bottom: -3%;
-  width: clamp(300px, 96vw, 860px);
-}
-
-.o-hero .o-cloud--hero-br {
-  bottom: 4%;
-  width: clamp(260px, 80vw, 720px);
+/* На узком экране гирлянды встают над текстом: текст начинается ниже их хвостов */
+@media (max-width: 640px) {
+  .o-hero {
+    padding-top: calc(var(--garland-w) * 3.1 + 0.25rem);
+  }
 }
 
 /* строка-приглашение заглавными с разрядкой */
@@ -619,7 +634,6 @@ textarea {
   --ink-2: #dcd8ff;
   --ink-soft: #b8b2ec;
   --line: rgb(255 255 255 / 0.2);
-  --cloud-white: rgb(255 255 255 / 0.07);
   background-color: var(--paper-navy);
   background-image: url('/oblaka/paper-navy.webp');
   background-size: 512px 512px;
@@ -1161,6 +1175,7 @@ textarea {
   .o-seal-inner,
   .o-env-hint,
   .o-bird-flap,
+  .o-sway,
   .o-hero-dove-float,
   .o-music[aria-pressed='true'] .o-music-bars span {
     animation: none !important;
