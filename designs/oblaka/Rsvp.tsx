@@ -4,6 +4,7 @@ import { useId, type Ref } from 'react';
 import { SIDES } from '@/config/types';
 import { useInvite } from '@/components/providers/InviteProvider';
 import { useLocale } from '@/components/providers/LocaleProvider';
+import { Handwritten } from './Handwritten';
 import { RSVP_LIMITS } from '@/lib/rsvp';
 import { useRsvpForm } from '@/lib/useRsvpForm';
 
@@ -57,9 +58,7 @@ export function Rsvp() {
     <section className="o-section o-band o-band--navy" id="rsvp">
       <div className="o-column">
         <h2 className="o-script o-title">
-          <span className="o-write" data-write>
-            {t.rsvp.title}
-          </span>
+          <Handwritten text={t.rsvp.title} />
         </h2>
 
         {status === 'sent' ? (

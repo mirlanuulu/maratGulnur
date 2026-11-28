@@ -399,11 +399,28 @@ textarea {
   color: var(--ink);
 }
 
-/* Строка «пером»: поля внутри, чтобы росчерки не обрезала маска появления */
-.o-write {
+/*
+ * Надпись пером (Handwritten.tsx): SVG-строка во всю ширину колонки. Кегль берётся
+ * у родителя и уменьшается через --fit, если надпись не помещается в строку.
+ * Обводка букв видна только пока буква «пишется» — её ведёт useOblakaMotion.
+ */
+.o-hand {
   display: block;
-  padding: 0.12em 0.45em 0.2em;
-  margin: -0.12em -0.45em -0.2em;
+  width: 100%;
+  height: 1.3em;
+  overflow: visible;
+  font-size: calc(1em * var(--fit, 1));
+}
+
+.o-hand text {
+  font-family: var(--script);
+  fill: currentColor;
+}
+
+.o-hand [data-letter] {
+  stroke: currentColor;
+  stroke-opacity: 0;
+  stroke-width: 0.014em;
 }
 
 .o-title {
@@ -609,7 +626,7 @@ textarea {
 
 .o-amp {
   display: block;
-  margin-block: 0.02em;
+  margin-block: -0.1em;
   font-size: 0.55em;
   line-height: 1;
   color: var(--ink-violet-soft);

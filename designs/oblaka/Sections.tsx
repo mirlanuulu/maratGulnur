@@ -6,6 +6,7 @@ import { useInvite } from '@/components/providers/InviteProvider';
 import { useLocale } from '@/components/providers/LocaleProvider';
 import { formatEventDate, mapLinks } from '@/lib/invite';
 import { twoDigits, useCountdown } from '@/lib/useCountdown';
+import { Handwritten } from './Handwritten';
 import { Art, Bird, Flora } from './Decor';
 
 /* ================= ПЕРВЫЙ ЭКРАН ================= */
@@ -53,15 +54,9 @@ export function Hero() {
           {t.oblaka.invited[1]}
         </p>
         <h1 className="o-script o-names">
-          <span className="o-write" data-write>
-            {pick(first.name)}
-          </span>
-          <span className="o-amp o-write" data-write>
-            &amp;
-          </span>
-          <span className="o-write" data-write>
-            {pick(second.name)}
-          </span>
+          <Handwritten text={pick(first.name)} />
+          <Handwritten text="&" className="o-amp" />
+          <Handwritten text={pick(second.name)} />
         </h1>
         <div className="o-divider" aria-hidden="true">
           <span />
@@ -96,9 +91,7 @@ export function Invitation() {
           <Art kind="bow" className="o-bow" float={false} />
         </div>
         <h2 className="o-script o-title">
-          <span className="o-write" data-write>
-            {t.oblaka.dear}
-          </span>
+          <Handwritten text={t.oblaka.dear} />
         </h2>
         <p className="o-text" data-reveal>
           {pick(invite.event.invitation)}
@@ -144,9 +137,7 @@ export function Countdown() {
       <div className="o-column">
         <Art kind="rings" className="o-rings" />
         <h2 className="o-script o-title">
-          <span className="o-write" data-write>
-            {t.countdown.title}
-          </span>
+          <Handwritten text={t.countdown.title} />
         </h2>
         {/* Картуш, как в старинной рукописи: двойная золотая рамка, завитки в углах,
             цифры пером и ромбы между ними. */}
@@ -186,9 +177,7 @@ export function Program() {
       <Bird kind="dove" to="left" top="4%" />
       <div className="o-column">
         <h2 className="o-script o-title">
-          <span className="o-write" data-write>
-            {t.program.title}
-          </span>
+          <Handwritten text={t.program.title} />
         </h2>
         <div className="o-program-wrap">
           <Art kind="cake" className="o-cake" />
@@ -220,9 +209,7 @@ export function DressCode() {
       <div className="o-column">
         <Art kind="flowers" className="o-flowers" />
         <h2 className="o-script o-title">
-          <span className="o-write" data-write>
-            {t.dressCode.title}
-          </span>
+          <Handwritten text={t.dressCode.title} />
         </h2>
         <ul className="o-swatches" data-reveal>
           {dressCode.colors.map((color) => (
@@ -252,9 +239,7 @@ export function Venue() {
       <div className="o-column">
         <Art kind="fountain" className="o-fountain" />
         <h2 className="o-script o-title">
-          <span className="o-write" data-write>
-            {t.venue.title}
-          </span>
+          <Handwritten text={t.venue.title} />
         </h2>
         <div data-reveal>
           <p className="o-venue-name">{pick(venue.name)}</p>
@@ -287,14 +272,10 @@ export function Finale() {
       <Bird kind="dove" to="right" top="12%" small />
       <div className="o-column">
         <p className="o-script o-waiting">
-          <span className="o-write" data-write>
-            {t.oblaka.waiting}
-          </span>
+          <Handwritten text={t.oblaka.waiting} />
         </p>
         <p className="o-script o-finale-names">
-          <span className="o-write" data-write>
-            {pick(first.name)} {t.hero.and} {pick(second.name)}
-          </span>
+          <Handwritten text={`${pick(first.name)} ${t.hero.and} ${pick(second.name)}`} />
         </p>
         <Art kind="seal" className="o-finale-seal" />
       </div>
