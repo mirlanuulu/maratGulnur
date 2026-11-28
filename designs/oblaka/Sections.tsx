@@ -37,6 +37,15 @@ export function Hero() {
         </div>
       </div>
 
+      {/* Бабочка порхает у левой гирлянды, будто прилетела на цветы. */}
+      <div aria-hidden="true" className="o-bird o-bird--butterfly o-hero-butterfly" data-hero-bird>
+        <div className="o-hero-dove-float">
+          <div className="o-wingbeat">
+            <Image src="/oblaka/butterfly.webp" width={320} height={342} alt="" sizes="70px" priority />
+          </div>
+        </div>
+      </div>
+
       <div className="o-column">
         <p className="o-kicker" data-reveal="first">
           {t.oblaka.invited[0]}
@@ -47,14 +56,14 @@ export function Hero() {
           <span className="o-write" data-write>
             {pick(first.name)}
           </span>
-          <span className="o-amp" data-reveal>
+          <span className="o-amp o-write" data-write>
             &amp;
           </span>
           <span className="o-write" data-write>
             {pick(second.name)}
           </span>
         </h1>
-        <div className="o-divider" aria-hidden="true" data-reveal>
+        <div className="o-divider" aria-hidden="true">
           <span />
           <i />
           <span />
@@ -94,7 +103,7 @@ export function Invitation() {
         <p className="o-text" data-reveal>
           {pick(invite.event.invitation)}
         </p>
-        <p className="o-text" data-reveal style={{ marginTop: '1.25rem' }}>
+        <p className="o-text" data-reveal style={{ marginTop: '1.75rem' }}>
           {date.full}, {date.weekday}, {date.time}
         </p>
       </div>
@@ -208,6 +217,7 @@ export function DressCode() {
 
   return (
     <section className="o-section o-band o-band--sky">
+      <Bird kind="butterfly" to="right" top="22%" />
       <div className="o-column">
         <Art kind="flowers" className="o-flowers" />
         <h2 className="o-script o-title">
@@ -241,6 +251,7 @@ export function Venue() {
   return (
     <section className="o-section o-band o-band--powder">
       <Bird kind="sketch" to="left" top="58%" small />
+      <Bird kind="butterfly" to="right" top="8%" small />
       <div className="o-column">
         <Art kind="fountain" className="o-fountain" />
         <h2 className="o-script o-title">

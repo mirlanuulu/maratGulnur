@@ -36,10 +36,14 @@ export function Flora({ kind, className, flip, enter, drift }: FloraProps) {
   );
 }
 
-/** Рисованный голубь смотрит вправо, второй — влево: поворачиваем по направлению полёта. */
+/**
+ * Кто летит: рисованный голубь смотрит вправо, второй голубь и бабочка — влево;
+ * поворачиваем по направлению полёта.
+ */
 const BIRDS = {
   sketch: { src: '/oblaka/dove-sketch.webp', width: 640, height: 640, faces: 'right' },
   dove: { src: '/oblaka/dove.webp', width: 400, height: 275, faces: 'left' },
+  butterfly: { src: '/oblaka/butterfly.webp', width: 320, height: 342, faces: 'left' },
 } as const;
 
 interface BirdProps {
@@ -56,11 +60,23 @@ export function Bird({ kind, to, top, small }: BirdProps) {
     <div
       aria-hidden="true"
       data-fly={to}
-      className={['o-bird', small ? 'o-bird--small' : '', bird.faces !== to ? 'o-flip' : ''].join(' ')}
+      className={[
+        'o-bird',
+        kind === 'butterfly' ? 'o-bird--butterfly' : '',
+        small ? 'o-bird--small' : '',
+        bird.faces !== to ? 'o-flip' : '',
+      ].join(' ')}
       style={{ top }}
     >
-      {/* Без взмахов: птицу и так ведёт прокрутка, а вторая анимация внутри стоила кадров. */}
-      <Image src={bird.src} width={bird.width} height={bird.height} alt="" sizes="140px" />
+      {/* Голубей ведёт сама прокрутка, без взмахов. Бабочка порхает: крылья сжимаются
+          по ширине — одно свойство transform, его рисует видеокарта. */}
+      {kind === 'butterfly' ? (
+        <div className="o-wingbeat">
+          <Image src={bird.src} width={bird.width} height={bird.height} alt="" sizes="90px" />
+        </div>
+      ) : (
+        <Image src={bird.src} width={bird.width} height={bird.height} alt="" sizes="140px" />
+      )}
     </div>
   );
 }
