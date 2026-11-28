@@ -117,7 +117,7 @@ textarea {
 .o-env {
   --tip: 57%; /* кончик верхнего клапана — под печатью */
   --shoulder: 17%; /* верхний клапан сначала спускается по бокам — кончик мягче */
-  --hip: 80%; /* нижний клапан начинается чуть выше углов */
+  --hip: 83%; /* нижние «плечи» — зеркало верхних: 100% − --shoulder */
 }
 
 /* Узкий экран: клапаны круче, поэтому плечи ниже — кончик остаётся мягким */
@@ -125,7 +125,7 @@ textarea {
   .o-env {
     --shoulder: 30%;
     --tip: 58%;
-    --hip: 74%;
+    --hip: 70%;
   }
 }
 
@@ -172,15 +172,15 @@ textarea {
   --shade: linear-gradient(180deg, rgb(255 255 255 / 0.07), rgb(255 255 255 / 0.02) 55%, rgb(0 0 0 / 0.06));
 }
 .o-flap--bottom .o-flap-face {
-  --poly: polygon(0 100%, 100% 100%, 100% var(--hip), 50% 50%, 0 var(--hip));
+  --poly: polygon(0 100%, 100% 100%, 100% var(--hip), 50% calc(100% - var(--tip)), 0 var(--hip));
   --shade: linear-gradient(0deg, rgb(2 6 30 / 0.05), rgb(2 6 30 / 0.2));
 }
 .o-flap--left .o-flap-face {
-  --poly: polygon(0 0, 0 100%, 54.5% 50%);
+  --poly: polygon(0 0, 54.5% 40%, 0 var(--hip));
   --shade: linear-gradient(90deg, rgb(2 6 30 / 0.04), rgb(2 6 30 / 0.16));
 }
 .o-flap--right .o-flap-face {
-  --poly: polygon(100% 0, 100% 100%, 45.5% 50%);
+  --poly: polygon(100% 0, 100% var(--hip), 45.5% 40%);
   --shade: linear-gradient(270deg, rgb(2 6 30 / 0.04), rgb(2 6 30 / 0.16));
 }
 
@@ -194,15 +194,15 @@ textarea {
   transform: rotateX(180deg);
 }
 .o-flap--bottom .o-flap-back {
-  --poly: polygon(0 0, 100% 0, 100% calc(100% - var(--hip)), 50% 50%, 0 calc(100% - var(--hip)));
+  --poly: polygon(0 0, 100% 0, 100% calc(100% - var(--hip)), 50% var(--tip), 0 calc(100% - var(--hip)));
   transform: rotateX(180deg);
 }
 .o-flap--left .o-flap-back {
-  --poly: polygon(100% 0, 100% 100%, 45.5% 50%);
+  --poly: polygon(100% 0, 45.5% 40%, 100% var(--hip));
   transform: rotateY(180deg);
 }
 .o-flap--right .o-flap-back {
-  --poly: polygon(0 0, 0 100%, 54.5% 50%);
+  --poly: polygon(0 0, 0 var(--hip), 54.5% 40%);
   transform: rotateY(180deg);
 }
 

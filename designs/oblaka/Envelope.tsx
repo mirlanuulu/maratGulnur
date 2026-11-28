@@ -60,22 +60,31 @@ interface Shape {
   tip: number;
 }
 
-/** Формы клапанов под экран w×h. На узком экране плечи верхнего клапана ниже — кончик мягче. */
+/**
+ * Формы клапанов под экран w×h. Верх и низ симметричны: видимые кромки нижней части —
+ * зеркало верхнего клапана (те же «плечи» по бокам, тот же угол к центру).
+ * На узком экране плечи ниже — кончик мягче.
+ */
 function buildShape(w: number, h: number): Shape {
   const narrow = w / h < 0.75;
   const tip = narrow ? 0.58 : 0.57;
-  const shoulder = (narrow ? 0.3 : 0.17) * h;
-  const hip = (narrow ? 0.74 : 0.8) * h;
+  const t = tip * h; // кончик верхнего клапана
+  const s = (narrow ? 0.3 : 0.17) * h; // плечи верхнего клапана
   const R = Math.min(w, h) * 0.07; // радиус кончиков в центре
   const cx = w / 2;
-  const cy = h / 2;
-  const reach = w * 0.045; // боковые клапаны заходят за центр
+  const reach = w * 0.045; // боковые клапаны заходят за центр (под верхним клапаном)
+
+  // Зеркало верхней кромки: от (0, h−s) к (cx, h−t). Нижняя кромка бокового клапана лежит
+  // на этой же линии, продолжаясь за центр, — поэтому видимый «V» снизу повторяет верхний.
+  const mirrorTipY = h - t;
+  const lowEdgeY = (x: number) => h - s + ((s - t) * x) / cx;
+  const sideTipY = lowEdgeY(cx + reach);
 
   const polys: Record<Side, { pts: Pt[]; r: number[] }> = {
-    top: { pts: [[0, 0], [w, 0], [w, shoulder], [cx, tip * h], [0, shoulder]], r: [0, 0, 0, R, 0] },
-    bottom: { pts: [[0, h], [0, hip], [cx, cy + h * 0.02], [w, hip], [w, h]], r: [0, 0, R, 0, 0] },
-    left: { pts: [[0, 0], [cx + reach, cy], [0, h]], r: [0, R, 0] },
-    right: { pts: [[w, 0], [w, h], [cx - reach, cy]], r: [0, 0, R] },
+    top: { pts: [[0, 0], [w, 0], [w, s], [cx, t], [0, s]], r: [0, 0, 0, R, 0] },
+    bottom: { pts: [[0, h], [0, h - s], [cx, mirrorTipY], [w, h - s], [w, h]], r: [0, 0, R, 0, 0] },
+    left: { pts: [[0, 0], [cx + reach, sideTipY], [0, h - s]], r: [0, R, 0] },
+    right: { pts: [[w, 0], [w, h - s], [cx - reach, sideTipY]], r: [0, 0, R] },
   };
   // Изнанка повёрнута на 180° вокруг центра слоя: зеркалим форму, чтобы после поворота она совпала.
   const mirror = (side: Side, [x, y]: Pt): Pt => (side === 'left' || side === 'right' ? [w - x, y] : [x, h - y]);

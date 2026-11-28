@@ -17,7 +17,8 @@ import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap';
  *   — анимируются только transform, opacity и clip-path;
  *   — появления по прокрутке собраны пачками (ScrollTrigger.batch): всё, что вошло
  *     в экран за один кадр, проявляется одной анимацией с небольшим шагом;
- *   — блоки срабатывают заранее, ещё на подходе к экрану (за 160 px), и коротко (0,7 с);
+ *   — блоки появляются, когда показались снизу (видно, как они поднимаются), за 0,95 с,
+ *     и к середине экрана уже на месте; соседние — по очереди с шагом 0,12 с;
  *     заголовки — как только показались, и спокойно (1,4–2 с);
  *   — пролистали блок быстрее, чем он успел проявиться, — анимация сразу доводится
  *     до конца: ничего не остаётся полупрозрачным и не «догоняет» гостя.
@@ -42,7 +43,7 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
         gsap.set('[data-write]', { clipPath: HIDDEN_LINE });
-        gsap.set('[data-reveal]', { opacity: 0, y: 24 });
+        gsap.set('[data-reveal]', { opacity: 0, y: 36 });
         // на первом экране всё проступает тише: короткий подъём
         gsap.set('[data-hero] [data-reveal]', { y: 10 });
         gsap.set('[data-hero] .o-divider span', { scaleX: 0 });
@@ -103,9 +104,19 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
 
         const reveals = outsideHero('[data-reveal]');
         ScrollTrigger.batch(reveals, {
-          start: 'top bottom+=160',
+          // Видимое появление: стартует, когда блок уже показался снизу, и заметно поднимается.
+          // power3.out набирает почти всё в первой половине — к середине экрана блок уже на месте.
+          start: 'top 94%',
           once: true,
-          onEnter: (batch) => gsap.to(batch, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out', stagger: 0.06 }),
+          onEnter: (batch) => gsap.to(batch, { opacity: 1, y: 0, duration: 0.95, ease: 'power3.out', stagger: 0.12 }),
+        });
+
+        // Гость листает быстрее анимации: блок уже у верхней части экрана, а ещё проявляется —
+        // доигрываем его вчетверо быстрее. При обычной прокрутке сюда доходят уже готовые блоки.
+        ScrollTrigger.batch([...lines, ...reveals], {
+          start: 'top 42%',
+          once: true,
+          onEnter: (batch) => gsap.getTweensOf(batch).forEach((tween) => tween.isActive() && tween.timeScale(4)),
         });
 
         // Лента под бантом растягивается от узла к краям экрана.
