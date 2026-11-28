@@ -2,11 +2,9 @@
 
 import { useEffect, type RefObject } from 'react';
 import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap';
-import { penHide, penShow, penWrite } from './pen';
-
 /*
  * Все движения «Облаков» в одном месте, по data-атрибутам разметки:
- *   data-write   — строка пишется пером: мягкий кончик идёт по буквам в ритме руки (pen.ts);
+ *   data-write   — строка открывается слева направо, как написанная (маска clip-path);
  *   data-reveal  — проявляется снизу вверх один раз;
  *   data-drift   — букет первого экрана чуть всплывает при прокрутке;
  *   data-ribbon  — лента под бантом растягивается от узла к краям;
@@ -15,11 +13,24 @@ import { penHide, penShow, penWrite } from './pen';
  *   data-enter   — цветы первого экрана появляются, когда открылись двери:
  *                  гирлянды спускаются сверху (down), букет поднимается снизу (up).
  *
- * Плавность: только transform, opacity и маска одной строки; цветы и птицы привязаны
- * к прокрутке через scrub с небольшим сглаживанием, поэтому не дёргаются.
+ * Плавность и своевременность:
+ *   — анимируются только transform, opacity и clip-path;
+ *   — появления по прокрутке собраны пачками (ScrollTrigger.batch): всё, что вошло
+ *     в экран за один кадр, проявляется одной анимацией с небольшим шагом;
+ *   — срабатывают заранее, ещё на подходе к экрану (за 140–160 px), и коротко (0,7–0,95 с);
+ *   — пролистали блок быстрее, чем он успел проявиться, — анимация сразу доводится
+ *     до конца: ничего не остаётся полупрозрачным и не «догоняет» гостя.
  */
 
 const MOTION_OK = '(prefers-reduced-motion: no-preference)';
+const HIDDEN_LINE = 'inset(-20% 100% -20% -4%)';
+const SHOWN_LINE = 'inset(-20% -4% -20% -4%)';
+
+/** Строка открывается тем дольше, чем она длиннее, но не дольше 0,95 с. */
+const writeDuration = (el: Element) => Math.min(0.95, 0.4 + (el.textContent?.trim().length ?? 6) * 0.03);
+
+/** Довести анимации элементов до конца сразу (гость пролистал блок раньше, чем он проявился). */
+const finish = (targets: Element[]) => gsap.getTweensOf(targets).forEach((tween) => tween.progress(1));
 
 export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boolean) {
   // До открытия: всё, что будет появляться, прячется. Конверт закрывает страницу, вспышки нет.
@@ -27,8 +38,8 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
     () => {
       const mm = gsap.matchMedia();
       mm.add(MOTION_OK, () => {
-        gsap.utils.toArray<HTMLElement>('[data-write]', root.current).forEach(penHide);
-        gsap.set('[data-reveal]', { opacity: 0, y: 34 });
+        gsap.set('[data-write]', { clipPath: HIDDEN_LINE });
+        gsap.set('[data-reveal]', { opacity: 0, y: 24 });
         // на первом экране всё проступает тише: короткий подъём
         gsap.set('[data-hero] [data-reveal]', { y: 10 });
         gsap.set('[data-hero] .o-divider span', { scaleX: 0 });
@@ -47,71 +58,76 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
       if (!opened) return;
       const mm = gsap.matchMedia();
 
-      mm.add(MOTION_OK, (ctx) => {
+      mm.add(MOTION_OK, () => {
         const hero = root.current?.querySelector('[data-hero]');
+        const inHero = (sel: string) => [...(hero?.querySelectorAll(sel) ?? [])];
+        const outsideHero = (sel: string) => gsap.utils.toArray<HTMLElement>(sel).filter((el) => !hero?.contains(el));
 
-        /* ---------- первый экран: цветы, затем строки одна за другой, имена пером ---------- */
-        const intro = gsap.timeline({ defaults: { ease: 'sine.out' } });
-        intro.to('[data-enter]', { yPercent: 0, opacity: 1, duration: 2.4, ease: 'power2.out', stagger: 0.12 }, 0);
-        const reveal = (sel: string) => [...(hero?.querySelectorAll(sel) ?? [])];
-        // строка-приглашение проступает медленно, почти без движения
-        intro.to(reveal('[data-reveal="first"]'), { opacity: 1, y: 0, duration: 1.8 }, 0.5);
-
-        // Имена и «&» пишутся пером по очереди. Позиции букв меряются, когда шрифт уже загружен.
-        const writeNames = () => {
-          let at = 1.5;
-          reveal('[data-write]').forEach((line, i) => {
-            const pen = penWrite(line as HTMLElement, i === 1 ? 0.8 : 1);
-            intro.add(pen, at);
-            // следующая строка начинается, когда эта почти дописана: рука уже тянется дальше
-            at += pen.duration() - 0.15;
-          });
-          // черта расходится от точки, следом дата и место
-          intro.to(reveal('.o-divider i'), { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(2)' }, at);
-          intro.to(reveal('.o-divider span'), { scaleX: 1, duration: 1.1, ease: 'power2.inOut' }, at + 0.1);
-          intro.to(reveal('.o-hero-date, .o-kicker--venue'), { opacity: 1, y: 0, duration: 1.4, stagger: 0.3 }, at + 0.55);
-        };
-        if (document.fonts?.status === 'loaded' || !document.fonts) writeNames();
-        else document.fonts.ready.then(() => ctx.add(writeNames));
-        // Голубь влетает слева и остаётся парить у облака.
+        /* ---------- первый экран: около трёх секунд, строки одна за другой ---------- */
+        const intro = gsap.timeline({ defaults: { ease: 'power2.out' } });
+        intro.to('[data-enter]', { yPercent: 0, opacity: 1, duration: 1.8, stagger: 0.1 }, 0);
+        intro.to(inHero('[data-reveal="first"]'), { opacity: 1, y: 0, duration: 1 }, 0.3);
+        // имена и «&» открываются слева направо, каждая следующая строка — когда предыдущая почти дописана
+        let at = 0.65;
+        inHero('[data-write]').forEach((line) => {
+          const d = writeDuration(line);
+          intro.to(line, { clipPath: SHOWN_LINE, duration: d, ease: 'power1.inOut' }, at);
+          at += d * 0.72;
+        });
+        // черта расходится от точки, следом дата и место
+        intro.to(inHero('.o-divider i'), { opacity: 1, scale: 1, duration: 0.45 }, at);
+        intro.to(inHero('.o-divider span'), { scaleX: 1, duration: 0.8, ease: 'power2.inOut' }, at + 0.05);
+        intro.to(inHero('.o-hero-date, .o-kicker--venue'), { opacity: 1, y: 0, duration: 0.8, stagger: 0.12 }, at + 0.15);
+        // Голубь и бабочка влетают слева и остаются парить.
         intro.fromTo(
           '[data-hero-bird]',
           { opacity: 0, x: () => -window.innerWidth * 0.6, y: () => window.innerHeight * 0.12 },
-          { opacity: 1, x: 0, y: 0, duration: 3.2, ease: 'power2.out' },
-          0.6,
+          { opacity: 1, x: 0, y: 0, duration: 2.6, ease: 'power2.out', stagger: 0.25 },
+          0.4,
         );
 
-        /* ---------- ниже первого экрана: по прокрутке ---------- */
-        // Заголовки секций пишутся пером, когда доходят до экрана.
-        gsap.utils.toArray<HTMLElement>('[data-write]').forEach((line) => {
-          if (hero?.contains(line)) return;
-          ScrollTrigger.create({
-            trigger: line,
-            start: 'top 86%',
-            once: true,
-            onEnter: () => ctx.add(() => penWrite(line)),
-          });
+        /* ---------- ниже первого экрана: пачками, заранее, без опозданий ---------- */
+        const lines = outsideHero('[data-write]');
+        ScrollTrigger.batch(lines, {
+          // на подходе: строка начинает открываться за 140 px до края экрана
+          start: 'top bottom+=140',
+          once: true,
+          onEnter: (batch) =>
+            batch.forEach((line, i) =>
+              gsap.to(line, { clipPath: SHOWN_LINE, duration: writeDuration(line), ease: 'power1.inOut', delay: i * 0.08 }),
+            ),
         });
 
-        gsap.utils.toArray<HTMLElement>('[data-reveal]').forEach((el) => {
-          if (hero?.contains(el)) return;
-          gsap.to(el, {
-            opacity: 1,
-            y: 0,
-            duration: 1.15,
-            ease: 'power3.out',
-            scrollTrigger: { trigger: el, start: 'top 90%', once: true },
-          });
+        const reveals = outsideHero('[data-reveal]');
+        ScrollTrigger.batch(reveals, {
+          start: 'top bottom+=160',
+          once: true,
+          onEnter: (batch) => gsap.to(batch, { opacity: 1, y: 0, duration: 0.7, ease: 'power3.out', stagger: 0.06 }),
         });
 
         // Лента под бантом растягивается от узла к краям экрана.
-        gsap.utils.toArray<HTMLElement>('[data-ribbon]').forEach((ribbon) => {
-          gsap.to(ribbon, {
-            scaleX: 1,
-            duration: 1.6,
-            ease: 'power2.inOut',
-            scrollTrigger: { trigger: ribbon, start: 'top 85%', once: true },
-          });
+        const ribbons = gsap.utils.toArray<HTMLElement>('[data-ribbon]');
+        ScrollTrigger.batch(ribbons, {
+          start: 'top bottom',
+          once: true,
+          onEnter: (batch) => gsap.to(batch, { scaleX: 1, duration: 1.1, ease: 'power2.inOut' }),
+        });
+
+        // Пролистали быстро: всё, что выше экрана, — сразу на местах, ничего не догоняет гостя.
+        ScrollTrigger.create({
+          trigger: root.current,
+          start: 'top top',
+          end: 'bottom bottom',
+          onUpdate: (self) => {
+            if (Math.abs(self.getVelocity()) < 2500) return;
+            const passed = [...lines, ...reveals, ...ribbons].filter((el) => el.getBoundingClientRect().bottom < 0);
+            if (passed.length) {
+              gsap.set(passed.filter((el) => el.hasAttribute('data-write')), { clipPath: SHOWN_LINE });
+              gsap.set(passed.filter((el) => el.hasAttribute('data-reveal')), { opacity: 1, y: 0 });
+              gsap.set(passed.filter((el) => el.hasAttribute('data-ribbon')), { scaleX: 1 });
+              finish(passed);
+            }
+          },
         });
 
         gsap.utils.toArray<HTMLElement>('[data-drift]').forEach((flora) => {
@@ -178,7 +194,7 @@ export function useOblakaMotion(root: RefObject<HTMLElement | null>, opened: boo
 
       // Меньше движения: всё сразу на местах.
       mm.add('(prefers-reduced-motion: reduce)', () => {
-        gsap.utils.toArray<HTMLElement>('[data-write]', root.current).forEach(penShow);
+        gsap.set('[data-write]', { clipPath: 'none' });
         gsap.set('[data-hero] .o-divider span, [data-hero] .o-divider i', { scaleX: 1, scale: 1, opacity: 1 });
         gsap.set('[data-reveal], [data-enter], [data-hero-bird]', { opacity: 1, y: 0, yPercent: 0, x: 0 });
         gsap.set('[data-ribbon]', { scaleX: 1 });

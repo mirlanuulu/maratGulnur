@@ -217,7 +217,6 @@ export function DressCode() {
 
   return (
     <section className="o-section o-band o-band--sky">
-      <Bird kind="butterfly" to="right" top="22%" />
       <div className="o-column">
         <Art kind="flowers" className="o-flowers" />
         <h2 className="o-script o-title">
@@ -250,8 +249,6 @@ export function Venue() {
 
   return (
     <section className="o-section o-band o-band--powder">
-      <Bird kind="sketch" to="left" top="58%" small />
-      <Bird kind="butterfly" to="right" top="8%" small />
       <div className="o-column">
         <Art kind="fountain" className="o-fountain" />
         <h2 className="o-script o-title">
