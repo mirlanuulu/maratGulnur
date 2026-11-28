@@ -37,8 +37,8 @@ export function Hero() {
         </div>
       </div>
 
-      {/* Бабочка порхает у левой гирлянды, будто прилетела на цветы. */}
-      <div aria-hidden="true" className="o-bird o-bird--butterfly o-hero-butterfly" data-hero-bird>
+      {/* Бабочка влетает слева и порхает у левой гирлянды; смотрит вправо — по ходу полёта. */}
+      <div aria-hidden="true" className="o-bird o-bird--butterfly o-hero-butterfly o-flip" data-hero-bird>
         <div className="o-hero-dove-float">
           <div className="o-wingbeat">
             <Image src="/oblaka/butterfly.webp" width={320} height={342} alt="" sizes="70px" priority />
